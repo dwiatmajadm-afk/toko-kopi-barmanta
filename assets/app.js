@@ -1,0 +1,894 @@
+(() => {
+  'use strict';
+
+  const $ = (selector, parent = document) => parent.querySelector(selector);
+  const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
+  const MAPS_URL = 'https://maps.app.goo.gl/W6dpiEuywTRjZaT58';
+  const STORAGE_KEY = 'barmanta_web_v4';
+  const TAX_RATE = 0.05;
+  const MONTHLY_TARGET = 12000000;
+  const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const DAYS_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+  const CAT_COLORS = ['#2b6b4d', '#8aaa6e', '#e4ac4f', '#c77e5b', '#78909c'];
+
+  const PHOTOS = [
+    { src: 'assets/maps/maps-photo-09.jpg', caption: 'Papan nama Barmanta menyala saat malam' },
+    { src: 'assets/maps/maps-photo-07.jpg', caption: 'Suasana konter saat pelanggan singgah' },
+    { src: 'assets/maps/maps-photo-10.jpg', caption: 'Kopi dan camilan di atas meja' },
+    { src: 'assets/maps/maps-photo-04.jpg', caption: 'Sudut konter dengan logo Barmanta di dinding' },
+    { src: 'assets/maps/maps-photo-01.jpg', caption: 'Lampu-lampu hangat di kedai' },
+    { src: 'assets/maps/maps-photo-02.jpg', caption: 'Meja penuh cerita dan camilan' },
+    { src: 'assets/maps/maps-photo-03.jpg', caption: 'Malam yang santai di Barmanta' },
+    { src: 'assets/maps/maps-photo-05.jpg', caption: 'Papan menu asli yang tampak di Google Maps' },
+    { src: 'assets/maps/maps-photo-08.jpg', caption: 'Langit Gianyar menjelang senja' }
+  ];
+
+  const REVIEWS = [
+    {
+      name: 'imbi jiyestha', meta: 'Local Guide · 20 ulasan · 32 foto', time: '5 bulan lalu', rating: 5,
+      text: 'Berada di pusat kota gianyar, tempat nongkrong dengan gaya klasik di pinggir jalan. Makanan dan semua minuman enak! Bayu juga staff yg luar biasa😍 Akan kembali lagi dengan teman teman🤭',
+      tags: ['Tempat nongkrong', 'Konsep klasik']
+    },
+    {
+      name: 'Mabella Amanda', meta: 'Local Guide · 59 ulasan · 361 foto', time: '6 bulan lalu', rating: 5,
+      text: 'Kopi nya enak, rasa manis nya pas, harga nya juga ok-standard. Tempat nya bersih. Cocok buat chilling di sore hari...',
+      tags: ['Kopi enak', 'Tempat nongkrong']
+    },
+    {
+      name: 'Engga Candranata', meta: 'Local Guide · 86 ulasan · 95 foto', time: '9 bulan lalu', rating: 5,
+      text: 'Tempat ngopi di pusat kota Gianyar, view langsung menghadap pasar Gianyar, Dengan konsep klasik Cocok jadi tempat nongkrong, ataupun tempat singgah ketika berkunjung Gianyar',
+      tags: ['Tempat nongkrong', 'Konsep klasik']
+    }
+  ];
+
+  const BASE_MENU = [
+    { id: 'spanish', name: 'Spanish', desc: 'Es kopi dengan karakter susu yang lembut.', price: 20000, cat: 'Ice Coffee', tone: 'brown', tag: 'Favorit', image: '', featured: true, available: true },
+    { id: 'butterscotch', name: 'Butterscotch', desc: 'Es kopi dengan sentuhan butterscotch yang manis.', price: 20000, cat: 'Ice Coffee', tone: 'gold', tag: '', image: '', featured: true, available: true },
+    { id: 'caramel', name: 'Caramel', desc: 'Es kopi dengan aroma karamel yang khas.', price: 20000, cat: 'Ice Coffee', tone: 'orange', tag: '', image: '', featured: false, available: true },
+    { id: 'palm-sugar', name: 'Palm Sugar', desc: 'Es kopi dengan gula aren.', price: 20000, cat: 'Ice Coffee', tone: 'night', tag: '', image: '', featured: false, available: true },
+    { id: 'dirty-matcha', name: 'Dirty Matcha', desc: 'Perpaduan matcha dan espresso.', price: 20000, cat: 'Ice Coffee', tone: 'green', tag: '', image: '', featured: true, available: true },
+    { id: 'orange-coffee', name: 'Orange Coffee', desc: 'Kopi dengan rasa segar buah jeruk.', price: 20000, cat: 'Ice Coffee', tone: 'orange', tag: '', image: '', featured: false, available: true },
+    { id: 'black-coffee', name: 'Black Coffee', desc: 'Kopi hitam pekat dan bersih.', price: 18000, cat: 'Classic Coffee', tone: 'night', tag: '', image: '', featured: false, available: true },
+    { id: 'cafe-latte', name: 'Cafe Latte', desc: 'Espresso dengan susu steamed yang lembut.', price: 18000, cat: 'Classic Coffee', tone: 'cream', tag: '', image: '', featured: false, available: true },
+    { id: 'cappuccino', name: 'Cappuccino', desc: 'Espresso, susu, dan busa susu.', price: 18000, cat: 'Classic Coffee', tone: 'cream', tag: '', image: '', featured: false, available: true },
+    { id: 'matcha-berry', name: 'Matcha Berry', desc: 'Matcha lembut bertemu rasa berry.', price: 23000, cat: 'Non Coffee', tone: 'green', tag: '', image: '', featured: false, available: true },
+    { id: 'choco-berry', name: 'Choco Berry', desc: 'Cokelat dan berry dalam satu gelas.', price: 23000, cat: 'Non Coffee', tone: 'pink', tag: '', image: '', featured: false, available: true },
+    { id: 'matcha-latte', name: 'Matcha Latte', desc: 'Minuman matcha creamy untuk teman santai.', price: 20000, cat: 'Non Coffee', tone: 'green', tag: 'Favorit', image: '', featured: true, available: true },
+    { id: 'creamy-choco', name: 'Creamy Choco', desc: 'Cokelat pekat dengan tekstur lembut.', price: 20000, cat: 'Non Coffee', tone: 'brown', tag: '', image: '', featured: false, available: true },
+    { id: 'berry-milk', name: 'Berry Milk', desc: 'Susu segar dengan rasa berry.', price: 15000, cat: 'Non Coffee', tone: 'pink', tag: '', image: '', featured: false, available: true },
+    { id: 'melon-milk', name: 'Melon Milk', desc: 'Susu segar dengan aroma melon.', price: 15000, cat: 'Non Coffee', tone: 'mint', tag: '', image: '', featured: false, available: true },
+    { id: 'caramel-milk', name: 'Caramel Milk', desc: 'Susu segar dengan manisnya karamel.', price: 15000, cat: 'Non Coffee', tone: 'gold', tag: '', image: '', featured: false, available: true },
+    { id: 'extra-espresso', name: 'Extra Espresso', desc: 'Tambahan satu shot espresso.', price: 3000, cat: 'Tambahan', tone: 'night', tag: 'Add on', image: '', featured: false, available: true },
+    { id: 'sea-salt-cream', name: 'Sea Salt Cream', desc: 'Tambahan krim asin manis.', price: 3000, cat: 'Tambahan', tone: 'cream', tag: 'Add on', image: '', featured: false, available: true },
+    { id: 'oat-milk', name: 'Oat Milk', desc: 'Ganti susu dengan oat milk.', price: 5000, cat: 'Tambahan', tone: 'mint', tag: 'Add on', image: '', featured: false, available: true }
+  ];
+
+  let memoryState = null;
+  let state;
+  let currentView = 'home';
+  let menuQuery = '';
+  let activeCategory = 'Semua';
+  let activeReviewTag = 'Semua';
+  let adminPage = 'overview';
+  let salesPeriod = 'month';
+  let salesYear = new Date().getFullYear();
+  let salesMonth = new Date().getMonth();
+  let adminMonth = new Date().getMonth();
+  let adminYear = new Date().getFullYear();
+  let photoIndex = 0;
+  let reviewTimer = null;
+
+  const esc = (value = '') => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const rupiah = n => 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(n || 0));
+  const compactRupiah = n => n >= 1000000000 ? 'Rp ' + (n / 1000000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' M' : n >= 1000000 ? 'Rp ' + (n / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt' : n >= 1000 ? 'Rp ' + Math.round(n / 1000) + ' rb' : 'Rp ' + Math.round(n);
+  const pad = (n, width = 2) => String(n).padStart(width, '0');
+  const cloneMenu = () => BASE_MENU.map(item => ({ ...item }));
+  const sameMonth = (ts, year, month) => { const d = new Date(ts); return d.getFullYear() === year && d.getMonth() === month; };
+  const sameYear = (ts, year) => new Date(ts).getFullYear() === year;
+  const dayKey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const formatTime = ts => new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
+  const formatDateShort = ts => new Date(ts).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' });
+  const formatDateLong = ts => new Date(ts).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  function seededRandom(seed) {
+    let t = seed >>> 0;
+    return () => {
+      t += 0x6D2B79F5;
+      let r = Math.imul(t ^ (t >>> 15), 1 | t);
+      r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+      return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function totalsFor(subtotal) {
+    const tax = Math.round(subtotal * TAX_RATE);
+    return { subtotal, tax, total: subtotal + tax };
+  }
+
+  function makeOrderItem(menuItem, qty = 1) {
+    if (!menuItem) return null;
+    return { id: menuItem.id, name: menuItem.name, price: menuItem.price, qty };
+  }
+
+  function createSampleState() {
+    const rand = seededRandom(310726);
+    const menu = cloneMenu();
+    const sellable = menu.filter(item => item.cat !== 'Tambahan');
+    const weighted = ['spanish', 'spanish', 'spanish', 'caramel', 'caramel', 'butterscotch', 'butterscotch', 'palm-sugar', 'palm-sugar', 'dirty-matcha', 'dirty-matcha', 'orange-coffee', 'black-coffee', 'black-coffee', 'cafe-latte', 'cafe-latte', 'cappuccino', 'matcha-berry', 'matcha-berry', 'choco-berry', 'matcha-latte', 'matcha-latte', 'matcha-latte', 'creamy-choco', 'berry-milk', 'melon-milk', 'caramel-milk'];
+    const payments = ['Tunai', 'QRIS', 'QRIS', 'QRIS', 'Kartu debit'];
+    const now = new Date();
+    const year = now.getFullYear();
+    const lastDay = new Date(year, now.getMonth(), now.getDate());
+    const transactions = [];
+    let counter = 1000;
+
+    for (let month = 0; month <= now.getMonth(); month++) {
+      const lastDate = month === now.getMonth() ? lastDay.getDate() : new Date(year, month + 1, 0).getDate();
+      for (let day = 1; day <= lastDate; day++) {
+        const date = new Date(year, month, day);
+        const weekend = date.getDay() === 0 || date.getDay() === 6;
+        const txCount = 3 + Math.floor(rand() * 4) + (weekend ? 2 : 0) + (month === 11 ? 1 : 0);
+        for (let t = 0; t < txCount; t++) {
+          const itemCount = 1 + Math.floor(rand() * 3);
+          const picked = new Set();
+          while (picked.size < itemCount) picked.add(weighted[Math.floor(rand() * weighted.length)]);
+          const items = [...picked].map(id => {
+          const item = sellable.find(x => x.id === id) || menu[0];
+            return makeOrderItem(item, rand() > 0.82 ? 2 : 1);
+          }).filter(Boolean);
+          if (rand() > 0.74) {
+            const addon = menu.find(x => x.id === (rand() > 0.5 ? 'oat-milk' : 'extra-espresso'));
+            const addonItem = makeOrderItem(addon, 1);
+            if (addonItem) items.push(addonItem);
+          }
+          const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+          const hour = 12 + Math.floor(rand() * 10);
+          const minute = Math.floor(rand() * 60);
+          const ts = new Date(year, month, day, hour, minute).getTime();
+          transactions.push({
+            id: 'BM-' + (++counter), ts, ...totalsFor(subtotal), payment: payments[Math.floor(rand() * payments.length)],
+            channel: rand() > 0.76 ? 'QR Meja' : 'Kasir', status: 'Selesai', items, sample: true
+          });
+        }
+      }
+    }
+    transactions.sort((a, b) => b.ts - a.ts);
+    const qrItems1 = [makeOrderItem(menu.find(x => x.id === 'spanish'), 1), makeOrderItem(menu.find(x => x.id === 'oat-milk'), 1)];
+    const qrItems2 = [makeOrderItem(menu.find(x => x.id === 'matcha-latte'), 2), makeOrderItem(menu.find(x => x.id === 'butterscotch'), 1)];
+    const baseOrders = [
+      { id: 'QR-006', seq: 6, table: '02', items: qrItems1, ...totalsFor(qrItems1.reduce((s, i) => s + i.price * i.qty, 0)), status: 'Diproses', ts: now.getTime() - 7 * 60000, payment: 'Bayar di kasir', sample: true },
+      { id: 'QR-007', seq: 7, table: '04', items: qrItems2, ...totalsFor(qrItems2.reduce((s, i) => s + i.price * i.qty, 0)), status: 'Baru', ts: now.getTime() - 2 * 60000, payment: 'Bayar di kasir', sample: true }
+    ];
+    return { version: 3, menu, transactions, orders: baseOrders, cart: {}, table: '04', lastOrderId: '', orderSeq: 8, saleSeq: 2600, monthlyTarget: MONTHLY_TARGET, sample: true, reviewPromptedAt: 0 };
+  }
+
+  function loadState() {
+    try {
+      let parsed = null;
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('barmanta_web_v3');
+      if (raw) parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.menu) && Array.isArray(parsed.transactions) && Array.isArray(parsed.orders)) {
+        const menuById = new Map(parsed.menu.map(item => [item.id, item]));
+        parsed.menu = cloneMenu().map(item => ({ ...item, ...(menuById.get(item.id) || {}) }));
+        parsed.version = 4;
+        if (!parsed.monthlyTarget) parsed.monthlyTarget = MONTHLY_TARGET;
+        persist(parsed);
+        return parsed;
+      }
+    } catch (error) { /* Local storage can be unavailable; the session still works in memory. */ }
+    const fresh = createSampleState();
+    persist(fresh);
+    return fresh;
+  }
+
+  function persist(next = state) {
+    memoryState = next;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch (error) { /* Keep the in-memory state. */ }
+  }
+
+  function toast(message) {
+    const el = $('#toast');
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  function itemArt(item, context = 'menu') {
+    const letter = esc(item.name.trim().charAt(0).toUpperCase());
+    if (item.image) {
+      return context === 'preview'
+        ? `<div class="preview-art"><img src="${esc(item.image)}" alt="Ilustrasi sajian dari Barmanta" loading="lazy"></div>`
+        : `<div class="menu-art tone-${esc(item.tone)}" data-letter=""><img src="${esc(item.image)}" alt="Ilustrasi minuman ${esc(item.name)}" loading="lazy"></div>`;
+    }
+    return `<div class="menu-art tone-${esc(item.tone)}" data-letter="${letter}"><span class="cup-glyph" aria-hidden="true"></span></div>`;
+  }
+
+  function renderPreviewCards() {
+    const featured = state.menu.filter(item => item.featured && item.cat !== 'Tambahan').slice(0, 4);
+    $('#previewCards').innerHTML = featured.map(item => `
+      <article class="preview-card">
+        ${itemArt(item, 'preview')}
+        <div class="preview-body"><span>${esc(item.cat)}</span><h3>${esc(item.name)}</h3><div><b>${rupiah(item.price)}</b><button class="round-add" data-preview-add="${esc(item.id)}" aria-label="Tambah ${esc(item.name)} ke keranjang" ${item.available ? '' : 'disabled'}>+</button></div></div>
+      </article>`).join('');
+  }
+
+  function renderMiniReviews() {
+    $('#miniReviews').innerHTML = REVIEWS.slice(0, 2).map(review => `
+      <article class="mini-review"><div class="rating-stars" aria-label="${review.rating} bintang">${'★'.repeat(review.rating)}</div><blockquote>“${esc(review.text)}”</blockquote><footer><b>${esc(review.name)}</b><i></i><span>Ulasan Google Maps</span></footer></article>`).join('');
+  }
+
+  function renderPhotos() {
+    $('#photoGrid').innerHTML = PHOTOS.map((photo, index) => `<button class="photo-tile" data-photo="${index}" aria-label="Perbesar foto: ${esc(photo.caption)}"><img src="${esc(photo.src)}" alt="${esc(photo.caption)}" loading="lazy"><span>${esc(photo.caption)} ↗</span></button>`).join('');
+  }
+
+  function renderReviews() {
+    const tags = ['Semua', ...new Set(REVIEWS.flatMap(review => review.tags))];
+    $('#reviewFilters').innerHTML = tags.map(tag => `<button class="${activeReviewTag === tag ? 'active' : ''}" data-review-filter="${esc(tag)}">${esc(tag)}</button>`).join('');
+    const visible = activeReviewTag === 'Semua' ? REVIEWS : REVIEWS.filter(review => review.tags.includes(activeReviewTag));
+    $('#reviewGrid').innerHTML = visible.map(review => `
+      <article class="review-card">
+        <div class="review-card-top"><div class="rating-stars" aria-label="${review.rating} bintang">${'★'.repeat(review.rating)}</div><span class="review-origin">Google Maps · ${esc(review.time)}</span></div>
+        <blockquote class="review-quote">“${esc(review.text)}”</blockquote>
+        <div class="review-author"><span class="review-avatar">${esc(review.name.charAt(0).toUpperCase())}</span><div><strong>${esc(review.name)}</strong><small>${esc(review.meta)}</small></div></div>
+      </article>`).join('');
+  }
+
+  function categories() {
+    return ['Semua', ...new Set(state.menu.map(item => item.cat))];
+  }
+
+  function renderMenuBrowser() {
+    $('#categoryPills').innerHTML = categories().map(cat => `<button class="${activeCategory === cat ? 'active' : ''}" data-category="${esc(cat)}">${esc(cat)}</button>`).join('');
+    const query = menuQuery.trim().toLowerCase();
+    const visible = state.menu.filter(item => {
+      const matchesCategory = activeCategory === 'Semua' || item.cat === activeCategory;
+      const matchesSearch = !query || `${item.name} ${item.desc} ${item.cat}`.toLowerCase().includes(query);
+      return matchesCategory && matchesSearch;
+    });
+    $('#menuGrid').innerHTML = visible.length ? visible.map(item => `
+      <article class="menu-item">
+        ${itemArt(item)}
+        <div class="menu-item-body">
+          ${item.tag ? `<span class="menu-tag">${esc(item.tag)}${item.available ? '' : ' · Habis'}</span>` : (!item.available ? '<span class="menu-tag">Habis</span>' : '')}
+          <h3>${esc(item.name)}</h3><p>${esc(item.desc)}</p>
+          <div class="menu-item-bottom"><b>${rupiah(item.price)}</b><button data-add-item="${esc(item.id)}" ${item.available ? '' : 'disabled'}>${item.available ? '+ Tambah' : 'Habis'}</button></div>
+        </div>
+      </article>`).join('') : '<div class="menu-empty">Belum ada menu yang cocok. Coba kata kunci atau kategori lain.</div>';
+  }
+
+  function cartDetails() {
+    const items = Object.entries(state.cart).map(([id, qty]) => {
+      const menuItem = state.menu.find(item => item.id === id);
+      return menuItem && qty > 0 ? { ...menuItem, qty } : null;
+    }).filter(Boolean);
+    const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+    return { items, count: items.reduce((sum, item) => sum + item.qty, 0), ...totalsFor(subtotal) };
+  }
+
+  function renderCart() {
+    const cart = cartDetails();
+    $('#cartCount').textContent = cart.count;
+    $('#cartItems').innerHTML = cart.items.length ? cart.items.map(item => `
+      <div class="cart-row"><div><strong>${esc(item.name)}</strong><small>${rupiah(item.price)} × ${item.qty}</small></div><div class="qty"><button data-cart-change="${esc(item.id)}" data-delta="-1" aria-label="Kurangi ${esc(item.name)}">−</button><span>${item.qty}</span><button data-cart-change="${esc(item.id)}" data-delta="1" aria-label="Tambah ${esc(item.name)}">+</button></div></div>`).join('') : '<div class="cart-empty"><span>☕</span><p>Keranjangmu masih kosong.<br>Tambahkan satu favorit dulu, yuk.</p></div>';
+    $('#cartSubtotal').textContent = rupiah(cart.subtotal);
+    $('#cartTax').textContent = rupiah(cart.tax);
+    $('#cartTotal').textContent = rupiah(cart.total);
+    $('#sendOrder').disabled = cart.count === 0;
+    $('#tableNumber').value = state.table || '04';
+    renderActiveOrder();
+  }
+
+  function addToCart(id, source = 'menu') {
+    const item = state.menu.find(x => x.id === id);
+    if (!item || !item.available) { toast('Menu ini sedang tidak tersedia.'); return; }
+    state.cart[id] = (state.cart[id] || 0) + 1;
+    persist();
+    renderCart();
+    if (source === 'home') toast(`${item.name} ditambahkan ke keranjang.`);
+    else toast(`${item.name} masuk keranjang.`);
+  }
+
+  function changeCart(id, delta) {
+    if (!state.cart[id]) return;
+    state.cart[id] += Number(delta);
+    if (state.cart[id] <= 0) delete state.cart[id];
+    persist();
+    renderCart();
+  }
+
+  function sendOrder() {
+    const cart = cartDetails();
+    if (!cart.count) { toast('Tambahkan menu ke keranjang dulu.'); return; }
+    const seq = state.orderSeq || 8;
+    state.orderSeq = seq + 1;
+    const order = {
+      id: `QR-${pad(seq, 3)}`, seq, table: state.table || '04',
+      items: cart.items.map(item => ({ id: item.id, name: item.name, price: item.price, qty: item.qty })),
+      subtotal: cart.subtotal, tax: cart.tax, total: cart.total,
+      status: 'Baru', ts: Date.now(), payment: 'Bayar di kasir', sample: false
+    };
+    state.orders.unshift(order);
+    state.lastOrderId = order.id;
+    state.cart = {};
+    persist();
+    renderCart();
+    renderAdmin();
+    toast(`Pesanan ${order.id} berhasil dikirim ke kasir.`);
+    const lastPrompt = Number(state.reviewPromptedAt || 0);
+    if (Date.now() - lastPrompt > 24 * 60 * 60 * 1000) {
+      clearTimeout(reviewTimer);
+      reviewTimer = setTimeout(() => {
+        if (currentView !== 'menu') return;
+        state.reviewPromptedAt = Date.now();
+        persist();
+        openReviewDialog();
+      }, 700);
+    }
+  }
+
+  function renderActiveOrder() {
+    const el = $('#activeOrder');
+    const order = state.orders.find(item => item.id === state.lastOrderId);
+    if (!order || order.sample) { el.hidden = true; el.innerHTML = ''; return; }
+    const copy = {
+      'Baru': ['Pesanan sudah masuk antrean kasir.', 'Tim akan segera memprosesnya.'],
+      'Diproses': ['Pesananmu sedang dibuat.', 'Tunggu sebentar, sebentar lagi siap.'],
+      'Siap': ['Pesanan siap diambil di kasir.', `Sebutkan nomor ${order.id} saat mengambil.`],
+      'Selesai': ['Pesanan sudah selesai. Selamat menikmati!', 'Terima kasih sudah mampir ke Barmanta.']
+    }[order.status] || ['Status pesanan sedang diperbarui.', ''];
+    el.hidden = false;
+    el.innerHTML = `<div><strong>${esc(order.id)} · ${esc(copy[0])}</strong><p>Meja ${esc(order.table)} · ${esc(copy[1])} Total ${rupiah(order.total)}</p></div><span class="status ${order.status === 'Baru' ? 'pending' : order.status === 'Diproses' ? 'processing' : ''}">${esc(order.status)}</span>`;
+  }
+
+  let photoDialog;
+  function ensurePhotoDialog() {
+    if (photoDialog) return photoDialog;
+    photoDialog = document.createElement('dialog');
+    photoDialog.className = 'photo-dialog';
+    photoDialog.setAttribute('aria-label', 'Galeri foto Kopi Barmanta');
+    document.body.appendChild(photoDialog);
+    photoDialog.addEventListener('click', event => {
+      if (event.target === photoDialog) { photoDialog.close(); return; }
+      if (event.target.closest('[data-photo-nav]')) {
+        photoIndex = (photoIndex + Number(event.target.closest('[data-photo-nav]').dataset.photoNav) + PHOTOS.length) % PHOTOS.length;
+        showPhoto();
+      }
+      if (event.target.closest('[data-photo-close]')) photoDialog.close();
+    });
+    photoDialog.addEventListener('keydown', event => {
+      if (event.key === 'ArrowRight') { photoIndex = (photoIndex + 1) % PHOTOS.length; showPhoto(); }
+      if (event.key === 'ArrowLeft') { photoIndex = (photoIndex - 1 + PHOTOS.length) % PHOTOS.length; showPhoto(); }
+    });
+    return photoDialog;
+  }
+
+  function showPhoto() {
+    const photo = PHOTOS[photoIndex];
+    photoDialog.innerHTML = `<img src="${esc(photo.src)}" alt="${esc(photo.caption)}"><footer><span>${photoIndex + 1} / ${PHOTOS.length} · ${esc(photo.caption)} · Sumber: Google Maps</span><div><button data-photo-nav="-1" aria-label="Foto sebelumnya">←</button> <button data-photo-nav="1" aria-label="Foto berikutnya">→</button> <button data-photo-close>Tutup ×</button></div></footer>`;
+  }
+
+  function openPhoto(index) {
+    ensurePhotoDialog();
+    photoIndex = Number(index);
+    showPhoto();
+    if (!photoDialog.open) photoDialog.showModal();
+  }
+
+  const reviewDialog = $('#reviewDialog');
+  function openReviewDialog() { if (!reviewDialog.open) reviewDialog.showModal(); }
+  function closeReviewDialog() { if (reviewDialog.open) reviewDialog.close(); }
+  $('#closeReview').addEventListener('click', closeReviewDialog);
+  $('#laterReview').addEventListener('click', closeReviewDialog);
+  $('#goReview').addEventListener('click', () => {
+    window.open(MAPS_URL, '_blank', 'noopener');
+    closeReviewDialog();
+    toast('Membuka halaman Kopi Barmanta di Google Maps.');
+  });
+  reviewDialog.addEventListener('click', event => { if (event.target === reviewDialog) closeReviewDialog(); });
+  $('#openReviewBtn').addEventListener('click', openReviewDialog);
+
+  function showView() {
+    clearTimeout(reviewTimer);
+    const requested = (location.hash.replace(/^#\/?/, '') || 'home').split('?')[0];
+    currentView = ['home', 'menu', 'cerita', 'admin'].includes(requested) ? requested : 'home';
+    document.body.dataset.view = currentView;
+    $$('[data-view-section]').forEach(section => { section.hidden = section.dataset.viewSection !== currentView; });
+    $$('[data-nav]').forEach(link => {
+      const active = link.dataset.nav === currentView;
+      link.classList.toggle('active', active);
+      if (active) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+    });
+    const titles = { home: 'Kopi Barmanta | Teman baik untuk harimu', menu: 'Menu & Pesan | Kopi Barmanta', cerita: 'Foto & Ulasan | Kopi Barmanta', admin: 'Dashboard Penjualan | Kopi Barmanta' };
+    document.title = titles[currentView];
+    $('#primaryNav').classList.remove('open');
+    $('#menuToggle').setAttribute('aria-expanded', 'false');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (currentView === 'home') { renderPreviewCards(); renderMiniReviews(); }
+    if (currentView === 'menu') { renderMenuBrowser(); renderCart(); }
+    if (currentView === 'cerita') { renderPhotos(); renderReviews(); }
+    if (currentView === 'admin') renderAdmin();
+  }
+
+  function setAdminPage(page) {
+    adminPage = page;
+    $$('[data-admin]').forEach(button => button.classList.toggle('active', button.dataset.admin === page));
+    $$('[data-admin-page]').forEach(section => { section.hidden = section.dataset.adminPage !== page; });
+    const titles = { overview: 'Ringkasan kedai', sales: 'Rekap penjualan bulanan', products: 'Menu & produk', orders: 'Pesanan masuk' };
+    $('#adminTitle').textContent = titles[page];
+    renderAdmin();
+  }
+
+  function relevantTransactions() {
+    return state.transactions.filter(item => item.status === 'Selesai');
+  }
+
+  function salesIn(transactions) {
+    const revenue = transactions.reduce((sum, item) => sum + item.total, 0);
+    const count = transactions.length;
+    const qty = transactions.reduce((sum, item) => sum + item.items.reduce((s, i) => s + i.qty, 0), 0);
+    return { revenue, count, qty, average: count ? revenue / count : 0 };
+  }
+
+  function growth(current, previous) {
+    if (!previous) return current ? 100 : 0;
+    return ((current - previous) / previous) * 100;
+  }
+
+  function growthLabel(value) {
+    const up = value >= 0;
+    return `<small class="${up ? '' : 'down'}">${up ? '↑' : '↓'} ${Math.abs(value).toLocaleString('id-ID', { maximumFractionDigits: 1 })}% dibanding periode sebelumnya</small>`;
+  }
+
+  function transactionsForMonth(year, month) {
+    return relevantTransactions().filter(item => sameMonth(item.ts, year, month));
+  }
+
+  function transactionsForYear(year) {
+    return relevantTransactions().filter(item => sameYear(item.ts, year));
+  }
+
+  function dailySeries(year, month) {
+    const length = new Date(year, month + 1, 0).getDate();
+    const values = Array(length).fill(0);
+    transactionsForMonth(year, month).forEach(item => { values[new Date(item.ts).getDate() - 1] += item.total; });
+    return { labels: values.map((_, i) => String(i + 1)), values };
+  }
+
+  function monthlySeries(year) {
+    return { labels: MONTHS_SHORT, values: MONTHS.map((_, index) => salesIn(transactionsForMonth(year, index)).revenue) };
+  }
+
+  function chartSvg(labels, values, target, title, labelEvery = 1) {
+    const width = 720, height = 224, left = 52, right = 13, top = 13, bottom = 29;
+    const plotW = width - left - right, plotH = height - top - bottom;
+    const max = Math.max(...values, target, 1) * 1.13;
+    const x = index => left + (labels.length === 1 ? plotW / 2 : (plotW / (labels.length - 1)) * index);
+    const y = value => top + plotH - (Math.max(0, value) / max) * plotH;
+    let grid = '';
+    for (let i = 0; i <= 4; i++) {
+      const val = (max / 4) * i;
+      const yy = y(val);
+      grid += `<line class="grid-line" x1="${left}" y1="${yy}" x2="${width - right}" y2="${yy}"/><text x="${left - 8}" y="${yy + 3}" text-anchor="end">${val >= 1000000 ? (val / 1000000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' jt' : val >= 1000 ? Math.round(val / 1000) + ' rb' : Math.round(val)}</text>`;
+    }
+    const step = plotW / labels.length;
+    const barWidth = Math.max(4, Math.min(22, step * 0.52));
+    const bars = values.map((value, index) => {
+      const xx = left + step * index + (step - barWidth) / 2;
+      const yy = y(value);
+      return `<rect class="bar-actual" x="${xx.toFixed(2)}" y="${yy.toFixed(2)}" width="${barWidth.toFixed(2)}" height="${Math.max(0, y(0) - yy).toFixed(2)}" rx="3"><title>${esc(title)} · ${esc(labels[index])}: ${rupiah(value)}</title></rect>`;
+    }).join('');
+    const tickLabels = labels.map((label, index) => (index % labelEvery === 0 || index === labels.length - 1) ? `<text x="${x(index).toFixed(1)}" y="${height - 7}" text-anchor="middle">${esc(label)}</text>` : '').join('');
+    return `<svg class="sales-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${esc(title)}">${grid}${bars}<line class="trend-line" x1="${left}" y1="${y(target).toFixed(2)}" x2="${width - right}" y2="${y(target).toFixed(2)}" stroke-dasharray="5 4"/>${tickLabels}</svg>`;
+  }
+
+  function categorySummary(transactions) {
+    const map = new Map();
+    transactions.forEach(tx => tx.items.forEach(item => {
+      const menuItem = state.menu.find(x => x.id === item.id);
+      const cat = menuItem ? menuItem.cat : 'Lainnya';
+      map.set(cat, (map.get(cat) || 0) + item.price * item.qty);
+    }));
+    return [...map.entries()].map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount);
+  }
+
+  function donutHtml(transactions) {
+    const data = categorySummary(transactions);
+    const total = data.reduce((sum, item) => sum + item.amount, 0);
+    let cursor = 0;
+    const stops = data.map((item, index) => {
+      const start = cursor;
+      cursor += total ? (item.amount / total) * 360 : 0;
+      return `${CAT_COLORS[index % CAT_COLORS.length]} ${start.toFixed(1)}deg ${cursor.toFixed(1)}deg`;
+    }).join(', ');
+    const background = total ? `conic-gradient(${stops})` : '#e8ede3';
+    const legend = data.length ? data.map((item, index) => `<div><i style="background:${CAT_COLORS[index % CAT_COLORS.length]}"></i><span style="margin:0;color:var(--ink-soft)">${esc(item.name)}</span><strong>${total ? Math.round(item.amount / total * 100) : 0}%</strong><span>${rupiah(item.amount)}</span></div>`).join('') : '<div style="display:block;color:var(--muted)">Belum ada penjualan pada periode ini.</div>';
+    return `<div class="donut-wrap"><div class="donut" style="background:${background}"><div class="donut-center"><strong>${transactions.reduce((sum, tx) => sum + tx.items.reduce((s, item) => s + item.qty, 0), 0)}</strong><small>item terjual</small></div></div><div class="donut-legend">${legend}</div></div>`;
+  }
+
+  function topProductsHtml(transactions) {
+    const map = new Map();
+    transactions.forEach(tx => tx.items.forEach(item => {
+      const existing = map.get(item.id) || { name: item.name, qty: 0, revenue: 0 };
+      existing.qty += item.qty; existing.revenue += item.price * item.qty;
+      map.set(item.id, existing);
+    }));
+    const top = [...map.values()].sort((a, b) => b.qty - a.qty).slice(0, 5);
+    return top.length ? top.map((item, index) => `<div class="top-product"><span class="top-product-rank">${index + 1}</span><div class="top-product-name"><strong>${esc(item.name)}</strong><small>${item.qty} terjual</small></div><b>${rupiah(item.revenue)}</b></div>`).join('') : '<div class="empty-state">Belum ada produk terjual pada periode ini.</div>';
+  }
+
+  function transactionRows(transactions, limit = 8) {
+    if (!transactions.length) return '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:25px">Belum ada transaksi pada periode ini.</td></tr>';
+    return [...transactions].sort((a, b) => b.ts - a.ts).slice(0, limit).map(tx => `<tr><td><strong>${esc(tx.id)}</strong></td><td>${formatDateShort(tx.ts)}, ${formatTime(tx.ts)}</td><td>${tx.items.map(item => esc(item.name)).slice(0, 2).join(', ')}${tx.items.length > 2 ? ` +${tx.items.length - 2}` : ''}</td><td>${esc(tx.channel || 'Kasir')}</td><td>${esc(tx.payment)}</td><td><strong>${rupiah(tx.total)}</strong></td></tr>`).join('');
+  }
+
+  function sampleNote() {
+    return state.transactions.some(tx => tx.sample) ? `<div class="admin-note"><b>Mode contoh.</b> Angka penjualan yang memakai transaksi awal adalah data ilustrasi untuk memperlihatkan cara dashboard membaca laporan. Transaksi yang Anda catat sendiri tidak diberi tanda contoh. <button class="admin-secondary" data-action="clear-sample" style="margin-left:auto;white-space:nowrap">Mulai data nyata</button></div>` : '';
+  }
+
+  function renderOverview() {
+    const now = new Date();
+    adminYear = now.getFullYear(); adminMonth = now.getMonth();
+    const current = transactionsForMonth(adminYear, adminMonth);
+    const previousDate = new Date(adminYear, adminMonth - 1, 1);
+    const previous = transactionsForMonth(previousDate.getFullYear(), previousDate.getMonth());
+    const currentStats = salesIn(current);
+    const previousStats = salesIn(previous);
+    const daily = dailySeries(adminYear, adminMonth);
+    const dim = new Date(adminYear, adminMonth + 1, 0).getDate();
+    const dailyTarget = (state.monthlyTarget || MONTHLY_TARGET) / dim;
+    const progress = Math.min(100, currentStats.revenue / (state.monthlyTarget || MONTHLY_TARGET) * 100);
+    const pendingCount = state.orders.filter(order => order.status !== 'Selesai').length;
+    const growthRevenue = growth(currentStats.revenue, previousStats.revenue);
+    $('#adminOverview').innerHTML = `
+      <div class="admin-kpis">
+        <article class="kpi"><div class="kpi-top"><span>Penjualan ${MONTHS[adminMonth]}</span><span class="kpi-icon">↗</span></div><strong>${rupiah(currentStats.revenue)}</strong>${growthLabel(growthRevenue)}</article>
+        <article class="kpi"><div class="kpi-top"><span>Jumlah transaksi</span><span class="kpi-icon">▤</span></div><strong>${currentStats.count}</strong><small>${MONTHS[adminMonth]} ${adminYear}${pendingCount ? ` · ${pendingCount} pesanan antre` : ''}</small></article>
+        <article class="kpi"><div class="kpi-top"><span>Rata-rata transaksi</span><span class="kpi-icon">◉</span></div><strong>${rupiah(currentStats.average)}</strong><small>Nilai belanja per pesanan</small></article>
+        <article class="kpi"><div class="kpi-top"><span>Item terjual</span><span class="kpi-icon">✦</span></div><strong>${currentStats.qty}</strong><small>Total gelas &amp; tambahan</small></article>
+      </div>
+      <div class="admin-grid">
+        <article class="admin-card">
+          <div class="admin-card-head"><div><h2>Grafik penjualan harian</h2><p>${MONTHS[adminMonth]} ${adminYear} · total per hari</p></div><span class="status">Selesai</span></div>
+          <div class="chart-legend"><span><i></i>Penjualan aktual</span><span><i class="line-key"></i>Target harian ${compactRupiah(dailyTarget)}</span></div>
+          ${chartSvg(daily.labels, daily.values, dailyTarget, `Penjualan harian ${MONTHS[adminMonth]} ${adminYear}`, 3)}
+        </article>
+        <div class="admin-side-stack">
+          <article class="admin-card">
+            <div class="admin-card-head"><div><h3>Target bulanan</h3><p>${MONTHS[adminMonth]} ${adminYear}</p></div><button class="admin-secondary" data-action="edit-target">Ubah</button></div>
+            <div class="target-row"><span>${Math.round(progress)}% tercapai</span><strong>${compactRupiah(currentStats.revenue)} / ${compactRupiah(state.monthlyTarget || MONTHLY_TARGET)}</strong></div>
+            <div class="target-bar"><span style="width:${progress}%"></span></div>
+            <p style="margin:0;color:var(--muted);font-size:9px">Kurang ${rupiah(Math.max(0, (state.monthlyTarget || MONTHLY_TARGET) - currentStats.revenue))} lagi untuk mencapai target.</p>
+          </article>
+          <article class="admin-card"><div class="admin-card-head"><div><h3>Penjualan per kategori</h3><p>Kontribusi menu ${MONTHS[adminMonth]}</p></div></div>${donutHtml(current)}</article>
+        </div>
+      </div>
+      <div class="admin-grid admin-grid-even">
+        <article class="admin-card"><div class="admin-card-head"><div><h2>Menu terlaris</h2><p>Berdasarkan jumlah item terjual bulan ini</p></div></div>${topProductsHtml(current)}</article>
+        <article class="admin-card"><div class="admin-card-head"><div><h2>Transaksi terbaru</h2><p>Pembayaran yang sudah tercatat</p></div><button class="admin-secondary" data-goto-admin="sales">Lihat laporan →</button></div><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>No. transaksi</th><th>Waktu</th><th>Menu</th><th>Saluran</th><th>Bayar</th><th>Total</th></tr></thead><tbody>${transactionRows(current, 6)}</tbody></table></div></article>
+      </div>
+      ${sampleNote()}`;
+  }
+
+  function renderSales() {
+    const years = [...new Set([...state.transactions.map(tx => new Date(tx.ts).getFullYear()), new Date().getFullYear()])].sort((a, b) => b - a);
+    if (!years.includes(salesYear)) salesYear = years[0];
+    const yearOptions = years.map(year => `<option value="${year}" ${year === salesYear ? 'selected' : ''}>${year}</option>`).join('');
+    const monthOptions = MONTHS.map((name, index) => `<option value="${index}" ${index === salesMonth ? 'selected' : ''}>${name}</option>`).join('');
+    let periodTransactions, previousTransactions, subtitle, chartTitle, chartLabels, chartValues, chartTarget, labelEvery;
+    if (salesPeriod === 'month') {
+      periodTransactions = transactionsForMonth(salesYear, salesMonth);
+      const prevDate = new Date(salesYear, salesMonth - 1, 1);
+      previousTransactions = transactionsForMonth(prevDate.getFullYear(), prevDate.getMonth());
+      const daily = dailySeries(salesYear, salesMonth);
+      chartLabels = daily.labels; chartValues = daily.values;
+      chartTarget = (state.monthlyTarget || MONTHLY_TARGET) / new Date(salesYear, salesMonth + 1, 0).getDate();
+      chartTitle = `Penjualan harian ${MONTHS[salesMonth]} ${salesYear}`;
+      subtitle = `${MONTHS[salesMonth]} ${salesYear} · ${new Date(salesYear, salesMonth + 1, 0).getDate()} hari`;
+      labelEvery = 3;
+    } else {
+      periodTransactions = transactionsForYear(salesYear);
+      const prev = transactionsForYear(salesYear - 1);
+      previousTransactions = prev;
+      const yearly = monthlySeries(salesYear);
+      chartLabels = yearly.labels; chartValues = yearly.values; chartTarget = state.monthlyTarget || MONTHLY_TARGET;
+      chartTitle = `Penjualan bulanan ${salesYear}`;
+      subtitle = `Tahun ${salesYear} · Januari sampai Desember`;
+      labelEvery = 1;
+    }
+    const current = salesIn(periodTransactions);
+    const previous = salesIn(previousTransactions);
+    const growthValue = growth(current.revenue, previous.revenue);
+    const periodLabel = salesPeriod === 'month' ? `${MONTHS[salesMonth]} ${salesYear}` : `Tahun ${salesYear}`;
+    const payments = ['Tunai', 'QRIS', 'Kartu debit'];
+    const paymentRows = payments.map(payment => {
+      const list = periodTransactions.filter(tx => tx.payment === payment);
+      const value = list.reduce((sum, tx) => sum + tx.total, 0);
+      const share = current.revenue ? value / current.revenue * 100 : 0;
+      return `<div class="target-row"><span>${payment} <small>(${list.length} transaksi)</small></span><strong>${Math.round(share)}% · ${compactRupiah(value)}</strong></div><div class="target-bar"><span style="width:${share}%"></span></div>`;
+    }).join('');
+    const rows = MONTHS.map((name, index) => {
+      const tx = transactionsForMonth(salesYear, index);
+      const stats = salesIn(tx);
+      const prevDate = new Date(salesYear, index - 1, 1);
+      const prevStats = salesIn(transactionsForMonth(prevDate.getFullYear(), prevDate.getMonth()));
+      const g = growth(stats.revenue, prevStats.revenue);
+      return `<tr class="${salesPeriod === 'month' && index === salesMonth ? 'current-row' : ''}"><td><strong>${name}</strong></td><td>${rupiah(stats.revenue)}</td><td>${stats.count}</td><td>${rupiah(stats.average)}</td><td>${stats.revenue ? `${g >= 0 ? '↑' : '↓'} ${Math.abs(g).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%` : '—'}</td><td>${compactRupiah(stats.qty ? stats.revenue / stats.qty : 0)}</td></tr>`;
+    }).join('');
+    $('#adminSales').innerHTML = `
+      <div class="sales-toolbar">
+        <div class="period-tabs" role="group" aria-label="Periode laporan"><button class="${salesPeriod === 'month' ? 'active' : ''}" data-sales-period="month">Bulanan</button><button class="${salesPeriod === 'year' ? 'active' : ''}" data-sales-period="year">Tahunan</button></div>
+        <div class="toolbar-actions">
+          ${salesPeriod === 'month' ? `<select class="admin-select" id="salesMonth" aria-label="Pilih bulan">${monthOptions}</select>` : ''}
+          <select class="admin-select" id="salesYear" aria-label="Pilih tahun">${yearOptions}</select>
+          <button class="admin-secondary" id="exportCsv" type="button">↓ Ekspor CSV</button>
+        </div>
+      </div>
+      <div class="monthly-summary">
+        <div class="monthly-stat"><span>Total penjualan ${periodLabel}</span><strong>${rupiah(current.revenue)}</strong><small>${current.count} transaksi selesai</small></div>
+        <div class="monthly-stat"><span>Pertumbuhan omzet</span><strong>${growthValue >= 0 ? '+' : ''}${growthValue.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</strong><small>Dibanding periode sebelumnya</small></div>
+        <div class="monthly-stat"><span>Rata-rata per transaksi</span><strong>${rupiah(current.average)}</strong><small>${current.qty} item terjual</small></div>
+      </div>
+      <article class="admin-card" style="margin-bottom:14px">
+        <div class="admin-card-head"><div><h2>${chartTitle}</h2><p>${subtitle}</p></div><span class="status">${salesPeriod === 'month' ? 'Laporan bulanan' : 'Laporan tahunan'}</span></div>
+        <div class="chart-legend"><span><i></i>Penjualan aktual</span><span><i class="line-key"></i>Target ${salesPeriod === 'month' ? 'harian' : 'bulanan'}</span></div>
+        ${chartSvg(chartLabels, chartValues, chartTarget, chartTitle, labelEvery)}
+      </article>
+      <div class="admin-grid admin-grid-even" style="margin-bottom:14px">
+        <article class="admin-card"><div class="admin-card-head"><div><h2>Komposisi kategori</h2><p>Kontribusi omzet item pada periode terpilih</p></div></div>${donutHtml(periodTransactions)}</article>
+        <article class="admin-card"><div class="admin-card-head"><div><h2>Metode pembayaran</h2><p>Sebaran nilai transaksi ${periodLabel}</p></div></div>${paymentRows}</article>
+      </div>
+      <div class="admin-grid">
+        <article class="admin-card"><div class="admin-card-head"><div><h2>Rekap penjualan bulanan ${salesYear}</h2><p>Total omzet, jumlah transaksi, rata-rata nilai belanja, dan pertumbuhan antarbulan</p></div></div><div class="admin-table-wrap"><table class="admin-table monthly-table"><thead><tr><th>Bulan</th><th>Omzet</th><th>Transaksi</th><th>Rata-rata</th><th>Pertumbuhan</th><th>Rata-rata / item</th></tr></thead><tbody>${rows}</tbody></table></div></article>
+        <div class="admin-side-stack"><article class="admin-card"><div class="admin-card-head"><div><h3>Produk teratas</h3><p>${periodLabel}</p></div></div>${topProductsHtml(periodTransactions)}</article><article class="admin-card"><div class="admin-card-head"><div><h3>Transaksi terbaru</h3><p>Ditampilkan maksimal 6 baris</p></div></div>${transactionRows(periodTransactions, 6)}</article></div>
+      </div>
+      ${sampleNote()}`;
+  }
+
+  function renderProductsAdmin() {
+    $('#adminProducts').innerHTML = `<article class="admin-card"><div class="admin-card-head"><div><h2>Daftar menu &amp; produk</h2><p>${state.menu.length} item · harga dapat diubah, produk dapat ditandai habis</p></div><span class="status">Tersinkron ke web pelanggan</span></div>${state.menu.map(item => `<div class="product-admin-row"><span class="product-admin-thumb">${esc(item.name.charAt(0))}</span><div><strong>${esc(item.name)} ${item.available ? '' : '<span class="status cancelled">Habis</span>'}</strong><small>${esc(item.cat)} · ${esc(item.desc)}</small></div><b>${rupiah(item.price)}</b><button data-edit-product="${esc(item.id)}">Ubah</button></div>`).join('')}<div class="admin-note"><b>Catatan data menu.</b> Nama dan harga diambil dari foto papan menu publik di Google Maps. Beberapa angka di kolom kanan foto tampak terpotong; periksa kembali harga Ice Coffee dan Non Coffee sebelum dipakai untuk transaksi nyata.</div></article>`;
+  }
+
+  function renderOrdersAdmin() {
+    const orders = [...state.orders].sort((a, b) => b.ts - a.ts);
+    const nextLabel = { 'Baru': 'Mulai proses', 'Diproses': 'Tandai siap', 'Siap': 'Selesaikan pesanan' };
+    $('#adminOrders').innerHTML = orders.length ? orders.map(order => `<article class="order-admin-card"><div><strong>${esc(order.id)} · Meja ${esc(order.table)}</strong><small>${formatDateLong(order.ts)} pukul ${formatTime(order.ts)}${order.sample ? ' · data contoh' : ' · pesanan pelanggan'}</small><p>${order.items.map(item => `${esc(item.name)} × ${item.qty}`).join('<br>')}</p></div><div class="order-admin-side"><b>${rupiah(order.total)}</b><span class="status ${order.status === 'Baru' ? 'pending' : order.status === 'Diproses' ? 'processing' : ''}">${esc(order.status)}</span>${order.status !== 'Selesai' ? `<button class="order-action-btn" data-advance-order="${esc(order.id)}">${nextLabel[order.status]} →</button>` : ''}</div></article>`).join('') : '<div class="empty-state"><strong>Belum ada pesanan masuk.</strong>Pesanan dari halaman Menu pelanggan akan muncul di sini.</div>';
+  }
+
+  function renderAdmin() {
+    const pill = $('#dataPill');
+    if (pill) pill.textContent = state.transactions.some(tx => tx.sample) ? 'Mode contoh · data ilustrasi' : 'Data tersimpan di perangkat ini';
+    const pending = state.orders.filter(order => order.status !== 'Selesai').length;
+    const badge = $('#navOrderCount');
+    if (badge) { badge.textContent = pending; badge.style.display = pending ? 'grid' : 'none'; }
+    if (currentView !== 'admin') return;
+    $$('[data-admin]').forEach(button => button.classList.toggle('active', button.dataset.admin === adminPage));
+    $$('[data-admin-page]').forEach(section => { section.hidden = section.dataset.adminPage !== adminPage; });
+    if (adminPage === 'overview') renderOverview();
+    else if (adminPage === 'sales') renderSales();
+    else if (adminPage === 'products') renderProductsAdmin();
+    else if (adminPage === 'orders') renderOrdersAdmin();
+  }
+
+  function advanceOrder(id) {
+    const order = state.orders.find(item => item.id === id);
+    if (!order) return;
+    const statuses = ['Baru', 'Diproses', 'Siap', 'Selesai'];
+    const index = statuses.indexOf(order.status);
+    if (index < 0 || index === statuses.length - 1) return;
+    order.status = statuses[index + 1];
+    if (order.status === 'Selesai') {
+      const duplicate = state.transactions.some(tx => tx.id === `BM-${order.id}`);
+      if (!duplicate) state.transactions.unshift({ id: `BM-${order.id}`, ts: Date.now(), subtotal: order.subtotal, tax: order.tax, total: order.total, payment: order.payment === 'Bayar di kasir' ? 'Tunai' : order.payment, channel: 'QR Meja', status: 'Selesai', items: order.items.map(item => ({ ...item })), sample: !!order.sample });
+    }
+    persist();
+    renderAdmin();
+    renderActiveOrder();
+    toast(order.status === 'Selesai' ? `${order.id} selesai dan masuk ke laporan penjualan.` : `${order.id} sekarang berstatus ${order.status}.`);
+  }
+
+  function exportCsv() {
+    const rows = [['Bulan', 'Omzet', 'Transaksi', 'Rata-rata', 'Pertumbuhan (%)', 'Rata-rata per item']];
+    MONTHS.forEach((name, index) => {
+      const stats = salesIn(transactionsForMonth(salesYear, index));
+      const prev = new Date(salesYear, index - 1, 1);
+      const prevStats = salesIn(transactionsForMonth(prev.getFullYear(), prev.getMonth()));
+      rows.push([`${name} ${salesYear}`, Math.round(stats.revenue), stats.count, Math.round(stats.average), stats.revenue ? growth(stats.revenue, prevStats.revenue).toFixed(1) : '', Math.round(stats.qty ? stats.revenue / stats.qty : 0)]);
+    });
+    const csv = '\uFEFF' + rows.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `rekap-penjualan-barmanta-${salesYear}${state.transactions.some(tx => tx.sample) ? '-termasuk-contoh' : ''}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+    toast(`Rekap bulanan ${salesYear} diunduh sebagai CSV.`);
+  }
+
+  function clearSampleData() {
+    const removedTx = state.transactions.filter(tx => tx.sample).length;
+    state.transactions = state.transactions.filter(tx => !tx.sample);
+    state.orders = state.orders.filter(order => !order.sample);
+    if (state.lastOrderId && !state.orders.some(order => order.id === state.lastOrderId)) state.lastOrderId = '';
+    state.sample = false;
+    persist();
+    renderAdmin();
+    renderActiveOrder();
+    toast(`${removedTx} transaksi contoh dihapus. Dashboard siap diisi data nyata.`);
+  }
+
+  function loadSampleData() {
+    const fresh = createSampleState();
+    state.transactions = [...state.transactions.filter(tx => !tx.sample), ...fresh.transactions];
+    state.orders = [...state.orders.filter(order => !order.sample), ...fresh.orders];
+    state.sample = true;
+    if (!state.monthlyTarget) state.monthlyTarget = MONTHLY_TARGET;
+    persist();
+    renderAdmin();
+    toast('Data contoh dimuat ulang. Transaksi asli Anda tetap dipertahankan.');
+  }
+
+  const saleDialog = document.createElement('dialog');
+  saleDialog.className = 'admin-dialog';
+  saleDialog.innerHTML = `<h2>Catat penjualan</h2><p>Tambahkan transaksi yang terjadi di kasir. Data langsung masuk ke rekap bulanan.</p><form id="saleForm"><div class="form-grid"><div class="form-field full"><label for="saleProduct">Menu</label><select id="saleProduct" name="product" required></select></div><div class="form-field"><label for="saleQty">Jumlah</label><input id="saleQty" name="qty" type="number" min="1" max="99" value="1" required></div><div class="form-field"><label for="salePayment">Metode pembayaran</label><select id="salePayment" name="payment"><option>Tunai</option><option>QRIS</option><option>Kartu debit</option></select></div></div><div class="dialog-actions"><button type="button" data-close-admin-dialog>Tutup</button><button class="admin-primary" type="submit">Simpan penjualan</button></div></form>`;
+  document.body.appendChild(saleDialog);
+  saleDialog.addEventListener('click', event => { if (event.target === saleDialog || event.target.closest('[data-close-admin-dialog]')) saleDialog.close(); });
+  $('#saleForm', saleDialog).addEventListener('submit', event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const item = state.menu.find(x => x.id === data.get('product'));
+    const qty = Math.max(1, Math.min(99, Number(data.get('qty')) || 1));
+    if (!item) return;
+    const subtotal = item.price * qty;
+    state.saleSeq = (state.saleSeq || 2600) + 1;
+    const tx = { id: `BM-${state.saleSeq}`, ts: Date.now(), ...totalsFor(subtotal), payment: data.get('payment') || 'Tunai', channel: 'Kasir', status: 'Selesai', items: [makeOrderItem(item, qty)], sample: false };
+    state.transactions.unshift(tx);
+    persist();
+    saleDialog.close();
+    renderAdmin();
+    toast(`Penjualan ${tx.id} tersimpan · ${rupiah(tx.total)}.`);
+  });
+
+  const productDialog = document.createElement('dialog');
+  productDialog.className = 'admin-dialog';
+  productDialog.innerHTML = `<h2>Ubah menu</h2><p>Perubahan langsung dipakai di halaman menu pelanggan.</p><form id="productForm"><input type="hidden" name="id"><div class="form-grid"><div class="form-field full"><label for="editName">Nama menu</label><input id="editName" name="name" maxlength="50" required></div><div class="form-field"><label for="editPrice">Harga (Rupiah)</label><input id="editPrice" name="price" type="number" min="0" step="500" required></div><div class="form-field"><label for="editCat">Kategori</label><select id="editCat" name="cat"><option>Ice Coffee</option><option>Classic Coffee</option><option>Non Coffee</option><option>Tambahan</option></select></div><div class="form-field full"><label for="editDesc">Deskripsi singkat</label><textarea id="editDesc" name="desc" maxlength="120"></textarea></div><div class="form-field full"><label><input type="checkbox" name="available" style="width:auto;min-height:auto;margin-right:6px">Tersedia untuk dipesan</label></div></div><div class="dialog-actions"><button type="button" data-close-admin-dialog>Tutup</button><button class="admin-primary" type="submit">Simpan perubahan</button></div></form>`;
+  document.body.appendChild(productDialog);
+  productDialog.addEventListener('click', event => { if (event.target === productDialog || event.target.closest('[data-close-admin-dialog]')) productDialog.close(); });
+  $('#productForm', productDialog).addEventListener('submit', event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const item = state.menu.find(x => x.id === data.get('id'));
+    if (!item) return;
+    item.name = String(data.get('name') || item.name).trim().slice(0, 50) || item.name;
+    item.price = Math.max(0, Number(data.get('price')) || 0);
+    item.cat = data.get('cat') || item.cat;
+    item.desc = String(data.get('desc') || '').trim().slice(0, 120);
+    item.available = data.get('available') === 'on';
+    persist();
+    productDialog.close();
+    renderAdmin();
+    renderMenuBrowser();
+    renderCart();
+    renderPreviewCards();
+    toast(`${item.name} berhasil diperbarui.`);
+  });
+
+  function openSaleDialog() {
+    $('#saleProduct', saleDialog).innerHTML = state.menu.map(item => `<option value="${esc(item.id)}">${esc(item.name)} · ${rupiah(item.price)}${item.available ? '' : ' (habis)'}</option>`).join('');
+    $('#saleQty', saleDialog).value = '1';
+    saleDialog.showModal();
+  }
+
+  function openProductDialog(id) {
+    const item = state.menu.find(x => x.id === id);
+    if (!item) return;
+    const form = $('#productForm', productDialog);
+    form.elements.id.value = item.id;
+    form.elements.name.value = item.name;
+    form.elements.price.value = item.price;
+    form.elements.cat.value = item.cat;
+    form.elements.desc.value = item.desc;
+    form.elements.available.checked = !!item.available;
+    productDialog.showModal();
+  }
+
+  function bindEvents() {
+    $('#menuToggle').addEventListener('click', () => {
+      const open = $('#primaryNav').classList.toggle('open');
+      $('#menuToggle').setAttribute('aria-expanded', String(open));
+    });
+    window.addEventListener('scroll', () => { $('#siteHeader').classList.toggle('scrolled', window.scrollY > 16); }, { passive: true });
+    window.addEventListener('hashchange', showView);
+    $('#footerYear')?.remove();
+
+    $('#previewCards').addEventListener('click', event => {
+      const button = event.target.closest('[data-preview-add]');
+      if (!button) return;
+      addToCart(button.dataset.previewAdd, 'home');
+    });
+    $('#categoryPills').addEventListener('click', event => {
+      const button = event.target.closest('[data-category]');
+      if (!button) return;
+      activeCategory = button.dataset.category;
+      renderMenuBrowser();
+    });
+    $('#menuGrid').addEventListener('click', event => {
+      const button = event.target.closest('[data-add-item]');
+      if (button) addToCart(button.dataset.addItem);
+    });
+    $('#menuSearch').addEventListener('input', event => { menuQuery = event.target.value; renderMenuBrowser(); });
+    $('#cartItems').addEventListener('click', event => {
+      const button = event.target.closest('[data-cart-change]');
+      if (button) changeCart(button.dataset.cartChange, button.dataset.delta);
+    });
+    $('#clearCart').addEventListener('click', () => { state.cart = {}; persist(); renderCart(); toast('Keranjang dikosongkan.'); });
+    $('#tableNumber').addEventListener('change', event => { state.table = event.target.value; persist(); });
+    $('#sendOrder').addEventListener('click', sendOrder);
+    $('#photoGrid').addEventListener('click', event => {
+      const tile = event.target.closest('[data-photo]');
+      if (tile) openPhoto(tile.dataset.photo);
+    });
+    $('#reviewFilters').addEventListener('click', event => {
+      const button = event.target.closest('[data-review-filter]');
+      if (!button) return;
+      activeReviewTag = button.dataset.reviewFilter;
+      renderReviews();
+    });
+
+    $$('[data-admin]').forEach(button => button.addEventListener('click', () => setAdminPage(button.dataset.admin)));
+    $('#newSaleBtn').addEventListener('click', openSaleDialog);
+    $('#demoDataBtn').addEventListener('click', loadSampleData);
+    $('#adminSales').addEventListener('click', event => {
+      if (event.target.closest('[data-sales-period]')) { salesPeriod = event.target.closest('[data-sales-period]').dataset.salesPeriod; renderSales(); }
+      if (event.target.closest('#exportCsv')) exportCsv();
+      if (event.target.closest('[data-action="clear-sample"]')) clearSampleData();
+    });
+    $('#adminSales').addEventListener('change', event => {
+      if (event.target.id === 'salesYear') { salesYear = Number(event.target.value); renderSales(); }
+      if (event.target.id === 'salesMonth') { salesMonth = Number(event.target.value); renderSales(); }
+    });
+    $('#adminView').addEventListener('click', event => {
+      const editProduct = event.target.closest('[data-edit-product]');
+      if (editProduct) openProductDialog(editProduct.dataset.editProduct);
+      const advance = event.target.closest('[data-advance-order]');
+      if (advance) advanceOrder(advance.dataset.advanceOrder);
+      if (event.target.closest('[data-goto-admin]')) setAdminPage(event.target.closest('[data-goto-admin]').dataset.gotoAdmin);
+      if (event.target.closest('[data-action="clear-sample"]')) clearSampleData();
+      if (event.target.closest('[data-action="edit-target"]')) {
+        const current = state.monthlyTarget || MONTHLY_TARGET;
+        const input = window.prompt('Target penjualan bulanan dalam Rupiah:', current);
+        if (input === null) return;
+        const value = Number(String(input).replace(/[^\d]/g, ''));
+        if (!value || value < 1) { toast('Masukkan nominal target yang lebih dari nol.'); return; }
+        state.monthlyTarget = value;
+        persist();
+        renderAdmin();
+        toast(`Target bulanan diperbarui menjadi ${rupiah(value)}.`);
+      }
+    });
+  }
+
+  function init() {
+    state = loadState();
+    $('#year').textContent = new Date().getFullYear();
+    const now = new Date();
+    adminMonth = now.getMonth(); adminYear = now.getFullYear(); salesMonth = now.getMonth(); salesYear = now.getFullYear();
+    renderPreviewCards();
+    renderMiniReviews();
+    renderPhotos();
+    renderReviews();
+    renderMenuBrowser();
+    renderCart();
+    bindEvents();
+    showView();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    try { init(); }
+    catch (error) { console.error(error.stack || error); }
+  });
+})();
