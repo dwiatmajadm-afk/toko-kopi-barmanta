@@ -211,8 +211,6 @@ create policy "admins manage menu" on public.menu_items for all to authenticated
   with check (public.has_barmanta_role(array['admin', 'super_admin']));
 
 drop policy if exists "public create pending table orders" on public.orders;
-create policy "public create pending table orders" on public.orders for insert to anon, authenticated
-  with check (status = 'Baru' and channel = 'QR Meja' and payment_method = 'Bayar di kasir');
 drop policy if exists "staff read orders" on public.orders;
 create policy "staff read orders" on public.orders for select to authenticated using (public.is_barmanta_staff());
 drop policy if exists "staff update orders" on public.orders;
@@ -222,8 +220,6 @@ drop policy if exists "staff delete orders" on public.orders;
 create policy "staff delete orders" on public.orders for delete to authenticated using (public.has_barmanta_role(array['admin', 'super_admin']));
 
 drop policy if exists "public create items for new table orders" on public.order_items;
-create policy "public create items for new table orders" on public.order_items for insert to anon, authenticated
-  with check (exists (select 1 from public.orders o where o.id = order_id and o.status = 'Baru' and o.channel = 'QR Meja'));
 drop policy if exists "staff read order items" on public.order_items;
 create policy "staff read order items" on public.order_items for select to authenticated using (public.is_barmanta_staff());
 drop policy if exists "staff update order items" on public.order_items;
@@ -279,10 +275,17 @@ on conflict (id) do update set
 
 grant usage on schema public to anon, authenticated;
 grant select on public.menu_items to anon;
-grant select, insert on public.orders to anon;
-grant insert on public.order_items to anon;
 grant select, insert, update, delete on public.menu_items to authenticated;
 grant select, insert, update, delete on public.orders, public.order_items, public.sales, public.sale_items, public.store_settings, public.staff_profiles to authenticated;
 grant usage, select on all sequences in schema public to authenticated, anon;
 
-alter publication supabase_realtime add table public.orders;
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'orders'
+  ) then
+    alter publication supabase_realtime add table public.orders;
+  end if;
+end;
+$$;
