@@ -939,17 +939,31 @@
   }
 
   function bindAdminLoginForm() {
-    $('#adminLoginForm')?.addEventListener('submit', async event => {
+    const form = $('#adminLoginForm');
+    if (!form || form.dataset.bound === 'true') return;
+    form.dataset.bound = 'true';
+    form.addEventListener('submit', async event => {
       event.preventDefault();
       const message = $('#loginMessage');
       const button = $('#adminLoginSubmit');
       button.disabled = true;
       message.textContent = 'Memeriksa akun…';
-      const { error } = await supabase.auth.signInWithPassword({ email: $('#adminEmail').value.trim(), password: $('#adminPassword').value });
-      button.disabled = false;
-      if (error) { message.textContent = 'Email/kata sandi tidak cocok atau akun belum diaktifkan sebagai staf.'; return; }
-      await bootAdmin();
+      try {
+        const result = await withTimeout(supabase.auth.signInWithPassword({ email: $('#adminEmail').value.trim(), password: $('#adminPassword').value }), 15000, 'Waktu koneksi habis. Periksa internet lalu coba lagi.');
+        button.disabled = false;
+        if (result.error) { message.textContent = result.error.message || 'Email atau kata sandi tidak cocok.'; return; }
+        await bootAdmin();
+      } catch (error) {
+        button.disabled = false;
+        message.textContent = error.message || 'Login gagal. Coba lagi.';
+      }
     });
+  }
+
+  function withTimeout(promise, milliseconds, message) {
+    let timer;
+    const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), milliseconds); });
+    return Promise.race([promise.finally(() => clearTimeout(timer)), timeout]);
   }
 
   function showAdminLogin(message = '') {
@@ -984,10 +998,11 @@
   async function bootAdmin() {
     document.body.classList.add('admin-auth-loading');
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
+      const { data: sessionData } = await withTimeout(supabase.auth.getSession(), 15000, 'Waktu memeriksa sesi habis. Coba muat ulang halaman.');
       adminSession = sessionData.session;
       if (!adminSession) { showAdminLogin(); return; }
-      const { data: profile, error: profileError } = await supabase.from('staff_profiles').select('role,active,display_name').eq('user_id', adminSession.user.id).maybeSingle();
+      const profileResult = await withTimeout(supabase.from('staff_profiles').select('role,active,display_name').eq('user_id', adminSession.user.id).maybeSingle(), 15000, 'Waktu memeriksa profil staf habis.');
+      const { data: profile, error: profileError } = profileResult;
       if (profileError || !profile?.active) { await supabase.auth.signOut(); showAdminLogin('Akun ini belum diaktifkan sebagai staf Barmanta.'); return; }
       remoteReady = true;
       currentView = 'admin';
@@ -1007,7 +1022,7 @@
       renderAdmin();
       orderSubscription = supabase.channel('barmanta-orders').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => refreshRemoteOrders()).subscribe();
     } catch (error) {
-      showAdminLogin('Tidak dapat memverifikasi akun. Pastikan skema Supabase sudah dijalankan.');
+      showAdminLogin(error.message || 'Tidak dapat memverifikasi akun. Pastikan skema Supabase sudah dijalankan.');
     }
   }
 
