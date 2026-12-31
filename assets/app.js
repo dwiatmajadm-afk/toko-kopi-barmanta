@@ -780,7 +780,7 @@
   saleDialog.innerHTML = `<h2>Catat penjualan</h2><p>Tambahkan transaksi yang terjadi di kasir. Data langsung masuk ke rekap bulanan.</p><form id="saleForm"><div class="form-grid"><div class="form-field full"><label for="saleProduct">Menu</label><select id="saleProduct" name="product" required></select></div><div class="form-field"><label for="saleQty">Jumlah</label><input id="saleQty" name="qty" type="number" min="1" max="99" value="1" required></div><div class="form-field"><label for="salePayment">Metode pembayaran</label><select id="salePayment" name="payment"><option>Tunai</option><option>QRIS</option><option>Kartu debit</option></select></div></div><div class="dialog-actions"><button type="button" data-close-admin-dialog>Tutup</button><button class="admin-primary" type="submit">Simpan penjualan</button></div></form>`;
   if (document.body.dataset.app === 'admin') document.body.appendChild(saleDialog);
   saleDialog.addEventListener('click', event => { if (event.target === saleDialog || event.target.closest('[data-close-admin-dialog]')) saleDialog.close(); });
-  $('#saleForm', saleDialog).addEventListener('submit', event => {
+  $('#saleForm', saleDialog)?.addEventListener('submit', event => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const item = state.menu.find(x => x.id === data.get('product'));
@@ -811,7 +811,7 @@
   productDialog.innerHTML = `<h2>Ubah menu</h2><p>Perubahan langsung dipakai di halaman menu pelanggan.</p><form id="productForm"><input type="hidden" name="id"><div class="form-grid"><div class="form-field full"><label for="editName">Nama menu</label><input id="editName" name="name" maxlength="50" required></div><div class="form-field"><label for="editPrice">Harga (Rupiah)</label><input id="editPrice" name="price" type="number" min="0" step="500" required></div><div class="form-field"><label for="editCat">Kategori</label><select id="editCat" name="cat"><option>Ice Coffee</option><option>Classic Coffee</option><option>Non Coffee</option><option>Tambahan</option></select></div><div class="form-field full"><label for="editDesc">Deskripsi singkat</label><textarea id="editDesc" name="desc" maxlength="120"></textarea></div><div class="form-field full"><label><input type="checkbox" name="available" style="width:auto;min-height:auto;margin-right:6px">Tersedia untuk dipesan</label></div></div><div class="dialog-actions"><button type="button" data-close-admin-dialog>Tutup</button><button class="admin-primary" type="submit">Simpan perubahan</button></div></form>`;
   if (document.body.dataset.app === 'admin') document.body.appendChild(productDialog);
   productDialog.addEventListener('click', event => { if (event.target === productDialog || event.target.closest('[data-close-admin-dialog]')) productDialog.close(); });
-  $('#productForm', productDialog).addEventListener('submit', async event => {
+  $('#productForm', productDialog)?.addEventListener('submit', async event => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const item = state.menu.find(x => x.id === data.get('id'));
