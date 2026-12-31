@@ -402,17 +402,19 @@
   }
 
   const reviewDialog = $('#reviewDialog');
-  function openReviewDialog() { if (!reviewDialog.open) reviewDialog.showModal(); }
-  function closeReviewDialog() { if (reviewDialog.open) reviewDialog.close(); }
-  $('#closeReview').addEventListener('click', closeReviewDialog);
-  $('#laterReview').addEventListener('click', closeReviewDialog);
-  $('#goReview').addEventListener('click', () => {
-    window.open(MAPS_URL, '_blank', 'noopener');
-    closeReviewDialog();
-    toast('Membuka halaman Kopi Barmanta di Google Maps.');
-  });
-  reviewDialog.addEventListener('click', event => { if (event.target === reviewDialog) closeReviewDialog(); });
-  $('#openReviewBtn').addEventListener('click', openReviewDialog);
+  function openReviewDialog() { if (reviewDialog && !reviewDialog.open) reviewDialog.showModal(); }
+  function closeReviewDialog() { if (reviewDialog?.open) reviewDialog.close(); }
+  if (reviewDialog) {
+    $('#closeReview')?.addEventListener('click', closeReviewDialog);
+    $('#laterReview')?.addEventListener('click', closeReviewDialog);
+    $('#goReview')?.addEventListener('click', () => {
+      window.open(MAPS_URL, '_blank', 'noopener');
+      closeReviewDialog();
+      toast('Membuka halaman Kopi Barmanta di Google Maps.');
+    });
+    reviewDialog.addEventListener('click', event => { if (event.target === reviewDialog) closeReviewDialog(); });
+    $('#openReviewBtn')?.addEventListener('click', openReviewDialog);
+  }
 
   function showView() {
     clearTimeout(reviewTimer);
@@ -776,7 +778,7 @@
   const saleDialog = document.createElement('dialog');
   saleDialog.className = 'admin-dialog';
   saleDialog.innerHTML = `<h2>Catat penjualan</h2><p>Tambahkan transaksi yang terjadi di kasir. Data langsung masuk ke rekap bulanan.</p><form id="saleForm"><div class="form-grid"><div class="form-field full"><label for="saleProduct">Menu</label><select id="saleProduct" name="product" required></select></div><div class="form-field"><label for="saleQty">Jumlah</label><input id="saleQty" name="qty" type="number" min="1" max="99" value="1" required></div><div class="form-field"><label for="salePayment">Metode pembayaran</label><select id="salePayment" name="payment"><option>Tunai</option><option>QRIS</option><option>Kartu debit</option></select></div></div><div class="dialog-actions"><button type="button" data-close-admin-dialog>Tutup</button><button class="admin-primary" type="submit">Simpan penjualan</button></div></form>`;
-  document.body.appendChild(saleDialog);
+  if (document.body.dataset.app === 'admin') document.body.appendChild(saleDialog);
   saleDialog.addEventListener('click', event => { if (event.target === saleDialog || event.target.closest('[data-close-admin-dialog]')) saleDialog.close(); });
   $('#saleForm', saleDialog).addEventListener('submit', event => {
     event.preventDefault();
@@ -807,7 +809,7 @@
   const productDialog = document.createElement('dialog');
   productDialog.className = 'admin-dialog';
   productDialog.innerHTML = `<h2>Ubah menu</h2><p>Perubahan langsung dipakai di halaman menu pelanggan.</p><form id="productForm"><input type="hidden" name="id"><div class="form-grid"><div class="form-field full"><label for="editName">Nama menu</label><input id="editName" name="name" maxlength="50" required></div><div class="form-field"><label for="editPrice">Harga (Rupiah)</label><input id="editPrice" name="price" type="number" min="0" step="500" required></div><div class="form-field"><label for="editCat">Kategori</label><select id="editCat" name="cat"><option>Ice Coffee</option><option>Classic Coffee</option><option>Non Coffee</option><option>Tambahan</option></select></div><div class="form-field full"><label for="editDesc">Deskripsi singkat</label><textarea id="editDesc" name="desc" maxlength="120"></textarea></div><div class="form-field full"><label><input type="checkbox" name="available" style="width:auto;min-height:auto;margin-right:6px">Tersedia untuk dipesan</label></div></div><div class="dialog-actions"><button type="button" data-close-admin-dialog>Tutup</button><button class="admin-primary" type="submit">Simpan perubahan</button></div></form>`;
-  document.body.appendChild(productDialog);
+  if (document.body.dataset.app === 'admin') document.body.appendChild(productDialog);
   productDialog.addEventListener('click', event => { if (event.target === productDialog || event.target.closest('[data-close-admin-dialog]')) productDialog.close(); });
   $('#productForm', productDialog).addEventListener('submit', async event => {
     event.preventDefault();
@@ -905,17 +907,7 @@
     $('#newSaleBtn').addEventListener('click', openSaleDialog);
     $('#demoDataBtn').addEventListener('click', loadSampleData);
     $('#adminLogout')?.addEventListener('click', async () => { if (supabase) await supabase.auth.signOut(); window.location.reload(); });
-    $('#adminLoginForm')?.addEventListener('submit', async event => {
-      event.preventDefault();
-      const message = $('#loginMessage');
-      const button = $('#adminLoginSubmit');
-      button.disabled = true;
-      message.textContent = 'Memeriksa akun…';
-      const { error } = await supabase.auth.signInWithPassword({ email: $('#adminEmail').value.trim(), password: $('#adminPassword').value });
-      button.disabled = false;
-      if (error) { message.textContent = 'Email/kata sandi tidak cocok atau akun belum diaktifkan sebagai staf.'; return; }
-      await bootAdmin();
-    });
+    bindAdminLoginForm();
     $('#adminSales').addEventListener('click', event => {
       if (event.target.closest('[data-sales-period]')) { salesPeriod = event.target.closest('[data-sales-period]').dataset.salesPeriod; renderSales(); }
       if (event.target.closest('#exportCsv')) exportCsv();
@@ -946,11 +938,26 @@
     });
   }
 
+  function bindAdminLoginForm() {
+    $('#adminLoginForm')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const message = $('#loginMessage');
+      const button = $('#adminLoginSubmit');
+      button.disabled = true;
+      message.textContent = 'Memeriksa akun…';
+      const { error } = await supabase.auth.signInWithPassword({ email: $('#adminEmail').value.trim(), password: $('#adminPassword').value });
+      button.disabled = false;
+      if (error) { message.textContent = 'Email/kata sandi tidak cocok atau akun belum diaktifkan sebagai staf.'; return; }
+      await bootAdmin();
+    });
+  }
+
   function showAdminLogin(message = '') {
     $('#adminView').hidden = true;
     $('#adminLoginScreen').hidden = false;
     document.body.classList.remove('admin-auth-loading');
     $('#loginMessage').textContent = message;
+    bindAdminLoginForm();
   }
 
   function showAdminDashboard() {
