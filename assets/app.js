@@ -905,7 +905,7 @@
     $('#newSaleBtn').addEventListener('click', openSaleDialog);
     $('#demoDataBtn').addEventListener('click', loadSampleData);
     $('#adminLogout')?.addEventListener('click', async () => { if (supabase) await supabase.auth.signOut(); window.location.reload(); });
-    $('#adminLoginForm').addEventListener('submit', async event => {
+    $('#adminLoginForm')?.addEventListener('submit', async event => {
       event.preventDefault();
       const message = $('#loginMessage');
       const button = $('#adminLoginSubmit');
