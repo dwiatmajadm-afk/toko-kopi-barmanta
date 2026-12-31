@@ -82,6 +82,13 @@
   let orderSubscription = null;
   let photoIndex = 0;
   let reviewTimer = null;
+  let cashierCart = {};
+  let cashierCategory = 'Semua item';
+  let cashierSearch = '';
+  let heldBills = [];
+  let cashierCustomer = '';
+  let cashierOrderType = 'Makan di tempat';
+  let cashierDiscount = 0;
 
   const esc = (value = '') => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const rupiah = n => 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(n || 0));
@@ -442,13 +449,112 @@
     adminPage = page;
     $$('[data-admin]').forEach(button => button.classList.toggle('active', button.dataset.admin === page));
     $$('[data-admin-page]').forEach(section => { section.hidden = section.dataset.adminPage !== page; });
-    const titles = { overview: 'Ringkasan kedai', sales: 'Rekap penjualan bulanan', products: 'Menu & produk', orders: 'Pesanan masuk' };
+    const titles = { overview: 'Ringkasan kedai', cashier: 'Kasir Barmanta', sales: 'Rekap penjualan bulanan', products: 'Menu & produk', orders: 'Pesanan masuk' };
     $('#adminTitle').textContent = titles[page];
     renderAdmin();
   }
 
   function relevantTransactions() {
     return state.transactions.filter(item => item.status === 'Selesai');
+  }
+
+  function cashierCartDetails() {
+    const items = Object.entries(cashierCart).map(([id, qty]) => {
+      const item = state.menu.find(menuItem => menuItem.id === id);
+      return item && qty > 0 ? { ...item, qty } : null;
+    }).filter(Boolean);
+    const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const discount = Math.min(subtotal, Math.max(0, Number(cashierDiscount) || 0));
+    const totals = totalsFor(subtotal - discount);
+    return { items, subtotal, discount, ...totals };
+  }
+
+  function renderCashier() {
+    const host = $('#adminCashier');
+    if (!host) return;
+    const categories = ['Semua item', 'Favorit', ...new Set(state.menu.map(item => item.cat))];
+    const query = cashierSearch.trim().toLowerCase();
+    const visible = state.menu.filter(item => {
+      const catOk = cashierCategory === 'Semua item' || (cashierCategory === 'Favorit' ? item.featured : item.cat === cashierCategory);
+      return catOk && item.available && (!query || `${item.name} ${item.cat}`.toLowerCase().includes(query));
+    });
+    const cart = cashierCartDetails();
+    const categoryIcon = (name, index) => name === 'Semua item' ? '▦' : name === 'Favorit' ? '★' : /coffee|kopi/i.test(name) ? '☕' : /non coffee|minum|drink/i.test(name) ? '◉' : /tambahan|addon/i.test(name) ? '＋' : ['Fo', 'Dr', 'Sn', 'Ad'][index % 4];
+    host.innerHTML = `<div class="pos-shell">
+      <section class="pos-catalog" aria-label="Pilih menu">
+        <div class="pos-heading"><div><span class="pos-kicker">Kasir Barmanta</span><h2>Mulai pesanan</h2></div><span class="pos-clock">${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}</span></div>
+        <div class="pos-tools"><label class="pos-search"><span>⌕</span><input id="posSearch" value="${esc(cashierSearch)}" placeholder="Cari menu..." aria-label="Cari menu kasir"></label><button class="pos-customer-trigger" data-pos-customer>＋ <span>${cashierCustomer ? esc(cashierCustomer) : 'Tambah pelanggan'}</span></button></div>
+        <div class="pos-categories" role="group" aria-label="Kategori menu">${categories.map((cat, index) => `<button class="pos-category ${cashierCategory === cat ? 'active' : ''}" data-pos-category="${esc(cat)}"><span>${categoryIcon(cat, index)}</span><small>${esc(cat)}</small></button>`).join('')}</div>
+        <div class="pos-products">${visible.length ? visible.map(item => `<button class="pos-product" data-pos-add="${esc(item.id)}">${item.image ? `<img src="${esc(item.image)}" alt="" loading="lazy">` : `<span class="pos-art tone-${esc(item.tone)}"><i>${esc(item.name.charAt(0))}</i></span>`}<span class="pos-product-name">${esc(item.name)}</span><b>${rupiah(item.price)}</b>${cashierCart[item.id] ? `<em>${cashierCart[item.id]}</em>` : ''}</button>`).join('') : '<div class="pos-no-products">Menu tidak ditemukan.</div>'}</div>
+      </section>
+      <aside class="pos-bill" aria-label="Tagihan">
+        <div class="pos-bill-top"><span class="pos-bill-icon">▤</span><strong>Tagihan baru</strong><button data-pos-held class="pos-held-link">Tagihan tersimpan ${heldBills.length ? `(${heldBills.length})` : ''}</button></div>
+        <label class="pos-order-type">Jenis pesanan<select id="posOrderType"><option ${cashierOrderType === 'Makan di tempat' ? 'selected' : ''}>Makan di tempat</option><option ${cashierOrderType === 'Bawa pulang' ? 'selected' : ''}>Bawa pulang</option></select></label>
+        <div class="pos-lines">${cart.items.length ? cart.items.map(item => `<div class="pos-line"><div><strong>${esc(item.name)}</strong><small>${item.qty} × ${rupiah(item.price)}</small></div><b>${rupiah(item.qty * item.price)}</b><div class="pos-qty"><button data-pos-qty="${esc(item.id)}" data-delta="-1" aria-label="Kurangi ${esc(item.name)}">−</button><span>${item.qty}</span><button data-pos-qty="${esc(item.id)}" data-delta="1" aria-label="Tambah ${esc(item.name)}">+</button></div></div>`).join('') : '<div class="pos-empty"><span>☕</span><strong>Belum ada menu</strong><small>Pilih menu untuk mulai membuat tagihan.</small></div>'}</div>
+        <label class="pos-discount">Diskon (Rp)<input id="posDiscount" type="number" min="0" step="1000" value="${cashierDiscount}" inputmode="numeric" placeholder="0" ${remoteReady ? 'disabled title="Diskon belum tersambung ke pencatatan Supabase"' : ''}></label>
+        <div class="pos-totals"><div><span>Subtotal</span><b>${rupiah(cart.subtotal)}</b></div>${cart.discount ? `<div><span>Diskon</span><b>− ${rupiah(cart.discount)}</b></div>` : ''}<div><span>Layanan & pajak (5%)</span><b>${rupiah(cart.tax)}</b></div><div class="pos-grand"><span>Total</span><strong>${rupiah(cart.total)}</strong></div></div>
+        <div class="pos-bill-actions"><button data-pos-hold ${cart.items.length ? '' : 'disabled'}>Simpan tagihan</button><button data-pos-print ${cart.items.length ? '' : 'disabled'}>Cetak nota</button></div>
+        <button class="pos-charge" data-pos-charge ${cart.items.length ? '' : 'disabled'}><span>▣</span><strong>Bayar</strong><b>${rupiah(cart.total)}</b></button>
+        <button class="pos-clear" data-pos-clear ${cart.items.length ? '' : 'disabled'}>Kosongkan tagihan</button>
+      </aside>
+    </div>`;
+  }
+
+  function saveHeldBill() {
+    const cart = cashierCartDetails();
+    if (!cart.items.length) return;
+    heldBills.unshift({ id: Date.now(), cart: { ...cashierCart }, discount: cart.discount, customer: cashierCustomer, type: cashierOrderType, created: Date.now() });
+    heldBills = heldBills.slice(0, 20);
+    try { localStorage.setItem('barmanta_held_bills', JSON.stringify(heldBills)); } catch (_) {}
+    cashierCart = {}; cashierCustomer = ''; cashierDiscount = 0;
+    renderCashier(); toast('Tagihan disimpan di perangkat ini.');
+  }
+
+  function showHeldBills() {
+    if (!heldBills.length) { toast('Belum ada tagihan tersimpan.'); return; }
+    const options = heldBills.map((bill, i) => `${i + 1}. ${bill.customer || 'Tanpa nama'} · ${new Date(bill.created).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} · ${rupiah(Object.entries(bill.cart).reduce((sum, [id, qty]) => sum + (state.menu.find(item => item.id === id)?.price || 0) * qty, 0))}`).join('\n');
+    const choice = window.prompt(`Pilih nomor untuk buka tagihan, atau ketik HAPUS untuk menghapus semua:\n${options}`);
+    if (!choice) return;
+    if (choice.trim().toUpperCase() === 'HAPUS') { heldBills = []; localStorage.removeItem('barmanta_held_bills'); renderCashier(); toast('Tagihan tersimpan di perangkat dihapus.'); return; }
+    const index = Number(choice) - 1;
+    if (!Number.isInteger(index) || !heldBills[index]) { toast('Nomor tagihan tidak cocok.'); return; }
+    const bill = heldBills.splice(index, 1)[0]; cashierCart = bill.cart; cashierCustomer = bill.customer || ''; cashierOrderType = bill.type || 'Makan di tempat'; cashierDiscount = bill.discount || 0;
+    try { localStorage.setItem('barmanta_held_bills', JSON.stringify(heldBills)); } catch (_) {}
+    renderCashier(); toast('Tagihan dibuka kembali.');
+  }
+
+  function printCashierBill() {
+    const cart = cashierCartDetails();
+    if (!cart.items.length) return;
+    const receipt = `<html><head><title>Nota Barmanta</title><style>body{font:14px Arial,sans-serif;width:280px;margin:20px auto;color:#241a12}h1{text-align:center;font-size:20px;margin:0}p{text-align:center;margin:4px 0 18px;font-size:12px}.row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed #bbb}.total{font-weight:bold;font-size:17px;border-top:1px solid #333;margin-top:8px;padding-top:10px}.foot{text-align:center;margin-top:22px}</style></head><body><h1>KASIR BARMANTA</h1><p>${esc(cashierOrderType)}${cashierCustomer ? ` · ${esc(cashierCustomer)}` : ''}<br>${new Date().toLocaleString('id-ID')}</p>${cart.items.map(item => `<div class="row"><span>${esc(item.name)} × ${item.qty}</span><b>${rupiah(item.price * item.qty)}</b></div>`).join('')}<div class="row"><span>Subtotal</span><b>${rupiah(cart.subtotal)}</b></div>${cart.discount ? `<div class="row"><span>Diskon</span><b>−${rupiah(cart.discount)}</b></div>` : ''}<div class="row"><span>Layanan & pajak</span><b>${rupiah(cart.tax)}</b></div><div class="row total"><span>Total</span><b>${rupiah(cart.total)}</b></div><p class="foot">Terima kasih sudah mampir ☕</p><script>window.onload=()=>window.print()<\/script></body></html>`;
+    const popup = window.open('', '_blank', 'width=400,height=700');
+    if (!popup) { toast('Izinkan jendela cetak nota di browser.'); return; }
+    popup.document.write(receipt); popup.document.close();
+  }
+
+  async function chargeCashier() {
+    const cart = cashierCartDetails();
+    if (!cart.items.length) return;
+    if (remoteReady && cart.discount) { toast('Diskon belum bisa dicatat ke database. Kosongkan diskon sebelum pembayaran.'); return; }
+    const payment = window.prompt(`Total tagihan ${rupiah(cart.total)}.\nMasukkan metode pembayaran: Tunai, QRIS, atau Kartu debit`, 'Tunai');
+    if (!payment) return;
+    const methods = { tunai: 'Tunai', qris: 'QRIS', 'kartu debit': 'Kartu debit', debit: 'Kartu debit' };
+    const method = methods[payment.trim().toLowerCase()];
+    if (!method) { toast('Pilih Tunai, QRIS, atau Kartu debit.'); return; }
+    if (!window.confirm(`Pastikan pembayaran ${method} sebesar ${rupiah(cart.total)} sudah diterima sebelum transaksi dicatat.`)) return;
+    const button = $('[data-pos-charge]'); if (button) button.disabled = true;
+    if (remoteReady && supabase) {
+      try {
+        const { data, error } = await supabase.rpc('create_staff_sale', { p_items: cart.items.map(item => ({ menu_id: item.id, quantity: item.qty })), p_payment_method: method });
+        if (error) throw error;
+        const { data: row } = await supabase.from('sales').select('*,sale_items(*)').eq('id', data.id).single();
+        if (row) state.transactions.unshift({ id: row.sale_code, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, channel: 'Kasir', status: row.status, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) });
+        cashierCart = {}; cashierCustomer = ''; cashierDiscount = 0; persist(); renderCashier(); toast(`Pembayaran ${data.sale_code} tersimpan · ${rupiah(data.total)}.`); return;
+      } catch (error) { if (button) button.disabled = false; toast(`Pembayaran gagal disimpan: ${error.message}`); return; }
+    }
+    state.saleSeq = (state.saleSeq || 2600) + 1;
+    state.transactions.unshift({ id: `BM-${state.saleSeq}`, ts: Date.now(), subtotal: cart.subtotal - cart.discount, tax: cart.tax, total: cart.total, payment: method, channel: 'Kasir', status: 'Selesai', items: cart.items.map(item => ({ ...item })), sample: false });
+    cashierCart = {}; cashierCustomer = ''; cashierDiscount = 0; persist(); renderCashier(); toast(`Pembayaran tersimpan · ${rupiah(cart.total)}.`);
   }
 
   function salesIn(transactions) {
@@ -693,6 +799,7 @@
     $$('[data-admin]').forEach(button => button.classList.toggle('active', button.dataset.admin === adminPage));
     $$('[data-admin-page]').forEach(section => { section.hidden = section.dataset.adminPage !== adminPage; });
     if (adminPage === 'overview') renderOverview();
+    else if (adminPage === 'cashier') renderCashier();
     else if (adminPage === 'sales') renderSales();
     else if (adminPage === 'products') renderProductsAdmin();
     else if (adminPage === 'orders') renderOrdersAdmin();
@@ -918,6 +1025,18 @@
       if (event.target.id === 'salesMonth') { salesMonth = Number(event.target.value); renderSales(); }
     });
     $('#adminView').addEventListener('click', event => {
+      const category = event.target.closest('[data-pos-category]');
+      if (category) { cashierCategory = category.dataset.posCategory; renderCashier(); return; }
+      const add = event.target.closest('[data-pos-add]');
+      if (add) { cashierCart[add.dataset.posAdd] = (cashierCart[add.dataset.posAdd] || 0) + 1; renderCashier(); return; }
+      const quantity = event.target.closest('[data-pos-qty]');
+      if (quantity) { const id = quantity.dataset.posQty; cashierCart[id] = (cashierCart[id] || 0) + Number(quantity.dataset.delta); if (cashierCart[id] <= 0) delete cashierCart[id]; renderCashier(); return; }
+      if (event.target.closest('[data-pos-customer]')) { const customer = window.prompt('Nama pelanggan (opsional):', cashierCustomer); if (customer !== null) { cashierCustomer = customer.trim().slice(0, 40); renderCashier(); } return; }
+      if (event.target.closest('[data-pos-hold]')) { saveHeldBill(); return; }
+      if (event.target.closest('[data-pos-held]')) { showHeldBills(); return; }
+      if (event.target.closest('[data-pos-print]')) { printCashierBill(); return; }
+      if (event.target.closest('[data-pos-charge]')) { chargeCashier(); return; }
+      if (event.target.closest('[data-pos-clear]')) { cashierCart = {}; cashierCustomer = ''; cashierDiscount = 0; renderCashier(); return; }
       const editProduct = event.target.closest('[data-edit-product]');
       if (editProduct) openProductDialog(editProduct.dataset.editProduct);
       const advance = event.target.closest('[data-advance-order]');
@@ -935,6 +1054,20 @@
         renderAdmin();
         toast(`Target bulanan diperbarui menjadi ${rupiah(value)}.`);
       }
+    });
+    $('#adminView').addEventListener('input', event => {
+      if (event.target.id === 'posSearch') {
+        const input = event.target; const start = input.selectionStart;
+        cashierSearch = input.value; renderCashier();
+        const next = $('#posSearch'); next?.focus(); next?.setSelectionRange(start, start);
+      }
+      if (event.target.id === 'posDiscount') {
+        const input = event.target; const value = input.value; cashierDiscount = Number(value) || 0;
+        renderCashier(); const next = $('#posDiscount'); if (next) { next.value = value; next.focus(); }
+      }
+    });
+    $('#adminView').addEventListener('change', event => {
+      if (event.target.id === 'posOrderType') { cashierOrderType = event.target.value; renderCashier(); }
     });
   }
 
@@ -1039,6 +1172,7 @@
 
   function init() {
     state = loadState();
+    try { heldBills = JSON.parse(localStorage.getItem('barmanta_held_bills') || '[]'); } catch (_) { heldBills = []; }
     $('#year')?.textContent && ($('#year').textContent = new Date().getFullYear());
     const now = new Date();
     adminMonth = now.getMonth(); adminYear = now.getFullYear(); salesMonth = now.getMonth(); salesYear = now.getFullYear();

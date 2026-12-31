@@ -25,8 +25,10 @@ public class MainActivity extends Activity {
     settings.setAllowFileAccess(false);
     settings.setDatabaseEnabled(true);
     web.loadUrl(ADMIN_URL);
-    web.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) -> {
-      startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+    web.setDownloadListener(new DownloadListener() {
+      @Override public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
+        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+      }
     });
     setContentView(web);
   }

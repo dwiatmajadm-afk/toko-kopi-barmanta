@@ -23,6 +23,7 @@
           <div class="admin-workspace-label">Workspace kedai</div>
           <nav class="admin-menu" aria-label="Navigasi dashboard">
             <button class="active" data-admin="overview"><span>▦</span>Ringkasan</button>
+            <button data-admin="cashier"><span>＋</span>Kasir</button>
             <button data-admin="sales"><span>▤</span>Penjualan bulanan</button>
             <button data-admin="products"><span>✦</span>Menu &amp; produk</button>
             <button data-admin="orders"><span>⌁</span>Pesanan masuk<i id="navOrderCount">0</i></button>
@@ -36,6 +37,7 @@
           <header class="admin-topbar"><div><p class="eyebrow admin-eyebrow">Dashboard admin</p><h1 id="adminTitle">Ringkasan kedai</h1></div><div class="admin-actions"><span class="data-pill" id="dataPill">Menghubungkan ke database…</span><button class="admin-primary" id="newSaleBtn">+ Catat penjualan</button></div></header>
           <div class="admin-content">
             <section class="admin-page" data-admin-page="overview" id="adminOverview"></section>
+            <section class="admin-page" data-admin-page="cashier" id="adminCashier" hidden></section>
             <section class="admin-page" data-admin-page="sales" id="adminSales" hidden></section>
             <section class="admin-page" data-admin-page="products" id="adminProducts" hidden></section>
             <section class="admin-page" data-admin-page="orders" id="adminOrders" hidden></section>
@@ -61,7 +63,7 @@
   </section>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
-  <script src="assets/supabase-config.js?v=20261231d"></script>
-  <script src="assets/app.js?v=20261231d" defer></script>
+  <script src="assets/supabase-config.js?v=20261231e"></script>
+  <script src="assets/app.js?v=20261231e" defer></script>
 </body>
 </html>
