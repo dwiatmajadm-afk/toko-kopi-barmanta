@@ -16,9 +16,9 @@
   <link rel="stylesheet" href="assets/app.css">
   <title>Kopi Barmanta | Teman baik untuk harimu</title>
 </head>
-<body data-view="home">
+<body data-app="customer" data-view="home">
   <a class="skip-link" href="#main">Langsung ke konten</a>
-  <div class="announcement">Kopi Barmanta Gianyar <span></span> Buka hari ini mulai pukul 12.00</div>
+  <div class="announcement">Kopi Barmanta Gianyar <span></span> Buka setiap hari pukul 12.00–22.30</div>
   <header class="site-header" id="siteHeader">
     <a class="brand" href="#/home" aria-label="Kopi Barmanta, kembali ke beranda">
       <span class="brand-emblem"><img src="assets/maps/barmanta-logo-crop.jpg" alt=""></span>
@@ -29,7 +29,6 @@
       <a href="#/home" data-nav="home">Beranda</a>
       <a href="#/menu" data-nav="menu">Menu</a>
       <a href="#/cerita" data-nav="cerita">Cerita</a>
-      <a href="#/admin" data-nav="admin">Dashboard</a>
     </nav>
     <a class="header-cta" href="#/menu"><span>Pesan sekarang</span><i aria-hidden="true">↗</i></a>
   </header>
@@ -85,10 +84,10 @@
     </section>
 
     <section class="view" id="menuView" data-view-section="menu" hidden>
-      <div class="page-hero menu-hero"><p class="eyebrow"><span class="sun-dot"></span> Menu Kopi Barmanta</p><h1>Pilih satu,<br><em>atau dua.</em></h1><p>Dibuat hangat saat dipesan. Harga mengikuti papan menu yang tampak di Google Maps dan bisa diubah dari Dashboard.</p></div>
+      <div class="page-hero menu-hero"><p class="eyebrow"><span class="sun-dot"></span> Menu Kopi Barmanta</p><h1>Pilih satu,<br><em>atau dua.</em></h1><p>Dibuat hangat saat dipesan. Harga yang ditampilkan mengikuti menu kedai dan persediaan terbaru.</p></div>
       <div class="order-layout">
         <div class="menu-browser"><div class="menu-tools"><div class="search-wrap"><span aria-hidden="true">⌕</span><input id="menuSearch" type="search" placeholder="Cari kopi atau camilan..." aria-label="Cari menu"></div><div class="category-pills" id="categoryPills"></div></div><div class="menu-grid" id="menuGrid"></div></div>
-        <aside class="cart-panel" aria-label="Keranjang pesanan"><div class="cart-head"><div><p class="eyebrow"><span class="sun-dot"></span> Pesanan kamu</p><h2>Keranjang <span id="cartCount">0</span></h2></div><button class="icon-button" id="clearCart" aria-label="Kosongkan keranjang" title="Kosongkan keranjang">↺</button></div><div class="table-field"><label for="tableNumber">Nomor meja</label><select id="tableNumber"><option value="01">Meja 01</option><option value="02">Meja 02</option><option value="03">Meja 03</option><option value="04" selected>Meja 04</option><option value="05">Meja 05</option><option value="06">Meja 06</option></select></div><div class="cart-items" id="cartItems"><div class="cart-empty"><span>☕</span><p>Keranjangmu masih kosong.<br>Tambahkan satu favorit dulu, yuk.</p></div></div><div class="cart-total"><div><span>Subtotal</span><strong id="cartSubtotal">Rp 0</strong></div><div><span>Layanan &amp; pajak <small>5%</small></span><strong id="cartTax">Rp 0</strong></div><div class="grand-total"><span>Total</span><strong id="cartTotal">Rp 0</strong></div></div><button class="button button-primary button-wide" id="sendOrder" disabled>Kirim pesanan ke kasir <span>↗</span></button><p class="cart-help">Pesanan masuk ke antrean kasir dan tersimpan di perangkat ini untuk prototipe. Pembayaran dilakukan di kasir.</p></aside>
+        <aside class="cart-panel" aria-label="Keranjang pesanan"><div class="cart-head"><div><p class="eyebrow"><span class="sun-dot"></span> Pesanan kamu</p><h2>Keranjang <span id="cartCount">0</span></h2></div><button class="icon-button" id="clearCart" aria-label="Kosongkan keranjang" title="Kosongkan keranjang">↺</button></div><div class="table-field"><label for="tableNumber">Nomor meja</label><select id="tableNumber"><option value="01">Meja 01</option><option value="02">Meja 02</option><option value="03">Meja 03</option><option value="04" selected>Meja 04</option><option value="05">Meja 05</option><option value="06">Meja 06</option></select></div><div class="cart-items" id="cartItems"><div class="cart-empty"><span>☕</span><p>Keranjangmu masih kosong.<br>Tambahkan satu favorit dulu, yuk.</p></div></div><div class="cart-total"><div><span>Subtotal</span><strong id="cartSubtotal">Rp 0</strong></div><div><span>Layanan &amp; pajak <small>5%</small></span><strong id="cartTax">Rp 0</strong></div><div class="grand-total"><span>Total</span><strong id="cartTotal">Rp 0</strong></div></div><button class="button button-primary button-wide" id="sendOrder" disabled>Kirim pesanan ke kasir <span>↗</span></button><p class="cart-help">Pesanan dikirim ke kasir melalui database Barmanta. Pembayaran dilakukan di kasir.</p></aside>
       </div>
       <section class="order-status-bar" id="activeOrder" hidden></section>
     </section>
@@ -101,30 +100,15 @@
       <section class="section memory-cta"><div class="memory-cta-mark"><img src="assets/maps/barmanta-logo-crop.jpg" alt="" loading="lazy"></div><div><p class="eyebrow"><span class="sun-dot"></span> Sampai jumpa di Gianyar</p><h2>Sudah pernah mampir?<br>Bagikan pengalamanmu.</h2><p>Bantu tetangga dan pelancong lain menemukan Kopi Barmanta.</p></div><button class="button button-primary" id="openReviewBtn">Tulis ulasan di Google Maps <span>↗</span></button></section>
     </section>
 
-    <section class="view admin-view" id="adminView" data-view-section="admin" hidden>
-      <div class="admin-shell">
-        <aside class="admin-nav">
-          <a class="brand brand-light" href="#/home" aria-label="Kopi Barmanta"><span class="brand-emblem"><img src="assets/maps/barmanta-logo-crop.jpg" alt=""></span><span class="brand-type"><small>KOPI</small><strong>barmanta</strong></span></a><div class="admin-workspace-label">Workspace kedai</div>
-          <nav class="admin-menu" aria-label="Navigasi dashboard"><button class="active" data-admin="overview"><span>▦</span>Ringkasan</button><button data-admin="sales"><span>▤</span>Penjualan bulanan</button><button data-admin="products"><span>✦</span>Menu &amp; produk</button><button data-admin="orders"><span>⌁</span>Pesanan masuk<i id="navOrderCount">0</i></button></nav>
-          <div class="admin-nav-bottom"><button id="demoDataBtn"><span>↻</span>Muat data contoh</button><a href="#/home"><span>↗</span>Lihat web pelanggan</a></div>
-        </aside>
-        <div class="admin-main">
-          <header class="admin-topbar"><div><p class="eyebrow admin-eyebrow">Dashboard admin</p><h1 id="adminTitle">Ringkasan kedai</h1></div><div class="admin-actions"><span class="data-pill" id="dataPill">Data tersimpan di perangkat ini</span><button class="admin-primary" id="newSaleBtn">+ Catat penjualan</button></div></header>
-          <div class="admin-content">
-            <section class="admin-page" data-admin-page="overview" id="adminOverview"></section>
-            <section class="admin-page" data-admin-page="sales" id="adminSales" hidden></section>
-            <section class="admin-page" data-admin-page="products" id="adminProducts" hidden></section>
-            <section class="admin-page" data-admin-page="orders" id="adminOrders" hidden></section>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 
-  <footer class="site-footer" id="siteFooter"><div class="footer-top"><a class="brand brand-light" href="#/home"><span class="brand-emblem"><img src="assets/maps/barmanta-logo-crop.jpg" alt=""></span><span class="brand-type"><small>KOPI</small><strong>barmanta</strong></span></a><p>Teman baik untuk harimu.<br>Di jantung Gianyar, Bali.</p><div class="footer-links"><a href="#/home">Beranda</a><a href="#/menu">Menu</a><a href="#/cerita">Cerita &amp; ulasan</a><a href="#/admin">Dashboard</a><a href="https://maps.app.goo.gl/W6dpiEuywTRjZaT58" target="_blank" rel="noopener">Google Maps ↗</a></div></div><div class="footer-bottom"><span>© <span id="year"></span> Kopi Barmanta</span><span>Foto &amp; ulasan bersumber dari halaman Google Maps Kopi Barmanta.</span><a href="#/home">Kembali ke atas ↑</a></div></footer>
+  <footer class="site-footer" id="siteFooter"><div class="footer-top"><a class="brand brand-light" href="#/home"><span class="brand-emblem"><img src="assets/maps/barmanta-logo-crop.jpg" alt=""></span><span class="brand-type"><small>KOPI</small><strong>barmanta</strong></span></a><p>Teman baik untuk harimu.<br>Di jantung Gianyar, Bali.</p><div class="footer-links"><a href="#/home">Beranda</a><a href="#/menu">Menu</a><a href="#/cerita">Cerita &amp; ulasan</a><a href="https://maps.app.goo.gl/W6dpiEuywTRjZaT58" target="_blank" rel="noopener">Google Maps ↗</a></div></div><div class="footer-bottom"><span>© <span id="year"></span> Kopi Barmanta</span><span>Foto &amp; ulasan bersumber dari halaman Google Maps Kopi Barmanta.</span><a href="#/home">Kembali ke atas ↑</a></div></footer>
 
   <dialog class="review-dialog" id="reviewDialog" aria-labelledby="reviewDialogTitle"><button class="dialog-close" id="closeReview" aria-label="Tutup popup ulasan">×</button><div class="dialog-kicker">SUKAI PENGALAMANMU?</div><div class="dialog-stars" aria-hidden="true"><span>★</span><span>★</span><span>★</span><span>★</span><span>★</span></div><h2 id="reviewDialogTitle">Bantu Barmanta<br>dikenal lebih banyak orang.</h2><p>Kalau hari ini terasa menyenangkan, bantu kami dengan memberi <strong>bintang 5</strong> di Google Maps. Ceritamu berarti buat tim kami dan tamu berikutnya.</p><button class="button button-primary button-wide" id="goReview">Beri bintang 5 di Google Maps <span>↗</span></button><button class="dialog-later" id="laterReview">Mungkin nanti</button><small>Popup ini hanya pengingat. Penilaian sebenarnya dilakukan di Google Maps.</small></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/supabase-config.js" defer></script>
+  <script src="assets/supabase-config.js"></script>
   <script src="assets/app.js" defer></script>
 </body>
 </html>

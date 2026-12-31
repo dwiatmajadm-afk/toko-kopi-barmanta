@@ -76,6 +76,10 @@
   let salesMonth = new Date().getMonth();
   let adminMonth = new Date().getMonth();
   let adminYear = new Date().getFullYear();
+  let supabase = null;
+  let remoteReady = false;
+  let adminSession = null;
+  let orderSubscription = null;
   let photoIndex = 0;
   let reviewTimer = null;
 
@@ -301,6 +305,27 @@
   function sendOrder() {
     const cart = cartDetails();
     if (!cart.count) { toast('Tambahkan menu ke keranjang dulu.'); return; }
+    if (remoteReady && supabase) {
+      const button = $('#sendOrder');
+      button.disabled = true;
+      supabase.rpc('create_table_order', { p_table_number: state.table || '04', p_items: cart.items.map(item => ({ menu_id: item.id, quantity: item.qty })) })
+        .then(({ data, error }) => {
+          button.disabled = false;
+          if (error) { toast(`Pesanan gagal dikirim: ${error.message}`); return; }
+          state.lastOrderId = data.order_code;
+          state.lastOrderData = data;
+          state.cart = {};
+          persist();
+          renderCart();
+          toast(`Pesanan ${data.order_code} terkirim ke kasir.`);
+          if (Date.now() - Number(state.reviewPromptedAt || 0) > 24 * 60 * 60 * 1000) {
+            clearTimeout(reviewTimer);
+            reviewTimer = setTimeout(() => { if (currentView === 'menu') { state.reviewPromptedAt = Date.now(); persist(); openReviewDialog(); } }, 700);
+          }
+        }).catch(error => { button.disabled = false; toast(`Koneksi bermasalah: ${error.message}`); });
+      return;
+    }
+    if (supabase) { toast('Menu belum selesai dimuat dari database. Coba lagi sebentar.'); return; }
     const seq = state.orderSeq || 8;
     state.orderSeq = seq + 1;
     const order = {
@@ -658,7 +683,7 @@
 
   function renderAdmin() {
     const pill = $('#dataPill');
-    if (pill) pill.textContent = state.transactions.some(tx => tx.sample) ? 'Mode contoh · data ilustrasi' : 'Data tersimpan di perangkat ini';
+    if (pill) pill.textContent = remoteReady ? 'Supabase · data nyata' : (state.transactions.some(tx => tx.sample) ? 'Mode contoh · data ilustrasi' : 'Data lokal perangkat');
     const pending = state.orders.filter(order => order.status !== 'Selesai').length;
     const badge = $('#navOrderCount');
     if (badge) { badge.textContent = pending; badge.style.display = pending ? 'grid' : 'none'; }
@@ -678,6 +703,13 @@
     const index = statuses.indexOf(order.status);
     if (index < 0 || index === statuses.length - 1) return;
     order.status = statuses[index + 1];
+    if (remoteReady && order.remoteId) {
+      supabase.from('orders').update({ status: order.status, updated_at: new Date().toISOString() }).eq('id', order.remoteId)
+        .then(async ({ error }) => { if (error) toast(`Status gagal diperbarui: ${error.message}`); else if (order.status === 'Selesai') { await recordSaleFromOrder(order); await refreshRemoteOrders(); } });
+      renderAdmin();
+      toast(`${order.id} sekarang berstatus ${order.status}.`);
+      return;
+    }
     if (order.status === 'Selesai') {
       const duplicate = state.transactions.some(tx => tx.id === `BM-${order.id}`);
       if (!duplicate) state.transactions.unshift({ id: `BM-${order.id}`, ts: Date.now(), subtotal: order.subtotal, tax: order.tax, total: order.total, payment: order.payment === 'Bayar di kasir' ? 'Tunai' : order.payment, channel: 'QR Meja', status: 'Selesai', items: order.items.map(item => ({ ...item })), sample: !!order.sample });
@@ -686,6 +718,15 @@
     renderAdmin();
     renderActiveOrder();
     toast(order.status === 'Selesai' ? `${order.id} selesai dan masuk ke laporan penjualan.` : `${order.id} sekarang berstatus ${order.status}.`);
+  }
+
+  async function recordSaleFromOrder(order) {
+    const { error } = await supabase.rpc('create_staff_sale', { p_items: order.items.map(item => ({ menu_id: item.id, quantity: item.qty })), p_payment_method: 'Tunai' });
+    if (error) toast(`Pesanan selesai, tetapi pencatatan penjualan gagal: ${error.message}`);
+    else {
+      const { data } = await supabase.from('sales').select('*,sale_items(*)').order('sold_at', { ascending: false }).limit(1);
+      if (data?.[0]) { const row = data[0]; state.transactions.unshift({ id: row.sale_code, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, channel: row.channel, status: row.status, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }); renderAdmin(); }
+    }
   }
 
   function exportCsv() {
@@ -744,6 +785,16 @@
     const qty = Math.max(1, Math.min(99, Number(data.get('qty')) || 1));
     if (!item) return;
     const subtotal = item.price * qty;
+    if (remoteReady && supabase) {
+      supabase.rpc('create_staff_sale', { p_items: [{ menu_id: item.id, quantity: qty }], p_payment_method: data.get('payment') || 'Tunai' })
+        .then(async ({ data: sale, error }) => {
+          if (error) { toast(`Penjualan gagal disimpan: ${error.message}`); return; }
+          const { data: rows } = await supabase.from('sales').select('*,sale_items(*)').eq('id', sale.id).single();
+          if (rows) state.transactions.unshift({ id: rows.sale_code, ts: new Date(rows.sold_at).getTime(), subtotal: rows.subtotal, tax: rows.tax, total: rows.total, payment: rows.payment_method, channel: rows.channel, status: rows.status, sample: false, items: (rows.sale_items || []).map(row => ({ id: row.menu_id, name: row.item_name, price: row.unit_price, qty: row.quantity })) });
+          saleDialog.close(); renderAdmin(); toast(`Penjualan ${sale.sale_code} tersimpan · ${rupiah(sale.total)}.`);
+        });
+      return;
+    }
     state.saleSeq = (state.saleSeq || 2600) + 1;
     const tx = { id: `BM-${state.saleSeq}`, ts: Date.now(), ...totalsFor(subtotal), payment: data.get('payment') || 'Tunai', channel: 'Kasir', status: 'Selesai', items: [makeOrderItem(item, qty)], sample: false };
     state.transactions.unshift(tx);
@@ -758,7 +809,7 @@
   productDialog.innerHTML = `<h2>Ubah menu</h2><p>Perubahan langsung dipakai di halaman menu pelanggan.</p><form id="productForm"><input type="hidden" name="id"><div class="form-grid"><div class="form-field full"><label for="editName">Nama menu</label><input id="editName" name="name" maxlength="50" required></div><div class="form-field"><label for="editPrice">Harga (Rupiah)</label><input id="editPrice" name="price" type="number" min="0" step="500" required></div><div class="form-field"><label for="editCat">Kategori</label><select id="editCat" name="cat"><option>Ice Coffee</option><option>Classic Coffee</option><option>Non Coffee</option><option>Tambahan</option></select></div><div class="form-field full"><label for="editDesc">Deskripsi singkat</label><textarea id="editDesc" name="desc" maxlength="120"></textarea></div><div class="form-field full"><label><input type="checkbox" name="available" style="width:auto;min-height:auto;margin-right:6px">Tersedia untuk dipesan</label></div></div><div class="dialog-actions"><button type="button" data-close-admin-dialog>Tutup</button><button class="admin-primary" type="submit">Simpan perubahan</button></div></form>`;
   document.body.appendChild(productDialog);
   productDialog.addEventListener('click', event => { if (event.target === productDialog || event.target.closest('[data-close-admin-dialog]')) productDialog.close(); });
-  $('#productForm', productDialog).addEventListener('submit', event => {
+  $('#productForm', productDialog).addEventListener('submit', async event => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const item = state.menu.find(x => x.id === data.get('id'));
@@ -768,6 +819,10 @@
     item.cat = data.get('cat') || item.cat;
     item.desc = String(data.get('desc') || '').trim().slice(0, 120);
     item.available = data.get('available') === 'on';
+    if (remoteReady && supabase) {
+      const { error } = await supabase.from('menu_items').update({ name: item.name, price: item.price, category: item.cat, description: item.desc, available: item.available, updated_at: new Date().toISOString() }).eq('id', item.id);
+      if (error) { toast(`Menu gagal disimpan: ${error.message}`); return; }
+    }
     persist();
     productDialog.close();
     renderAdmin();
@@ -797,6 +852,10 @@
   }
 
   function bindEvents() {
+    if (document.body.dataset.app === 'admin') {
+      bindAdminEvents();
+      return;
+    }
     $('#menuToggle').addEventListener('click', () => {
       const open = $('#primaryNav').classList.toggle('open');
       $('#menuToggle').setAttribute('aria-expanded', String(open));
@@ -839,9 +898,24 @@
       renderReviews();
     });
 
+  }
+
+  function bindAdminEvents() {
     $$('[data-admin]').forEach(button => button.addEventListener('click', () => setAdminPage(button.dataset.admin)));
     $('#newSaleBtn').addEventListener('click', openSaleDialog);
     $('#demoDataBtn').addEventListener('click', loadSampleData);
+    $('#adminLogout')?.addEventListener('click', async () => { if (supabase) await supabase.auth.signOut(); window.location.reload(); });
+    $('#adminLoginForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const message = $('#loginMessage');
+      const button = $('#adminLoginSubmit');
+      button.disabled = true;
+      message.textContent = 'Memeriksa akun…';
+      const { error } = await supabase.auth.signInWithPassword({ email: $('#adminEmail').value.trim(), password: $('#adminPassword').value });
+      button.disabled = false;
+      if (error) { message.textContent = 'Email/kata sandi tidak cocok atau akun belum diaktifkan sebagai staf.'; return; }
+      await bootAdmin();
+    });
     $('#adminSales').addEventListener('click', event => {
       if (event.target.closest('[data-sales-period]')) { salesPeriod = event.target.closest('[data-sales-period]').dataset.salesPeriod; renderSales(); }
       if (event.target.closest('#exportCsv')) exportCsv();
@@ -872,19 +946,97 @@
     });
   }
 
+  function showAdminLogin(message = '') {
+    $('#adminView').hidden = true;
+    $('#adminLoginScreen').hidden = false;
+    document.body.classList.remove('admin-auth-loading');
+    $('#loginMessage').textContent = message;
+  }
+
+  function showAdminDashboard() {
+    $('#adminLoginScreen').hidden = true;
+    $('#adminView').hidden = false;
+    document.body.classList.remove('admin-auth-loading');
+  }
+
+  function mapDbMenu(row) {
+    return { id: row.id, name: row.name, desc: row.description || '', price: row.price, cat: row.category, tone: row.tone || 'cream', tag: row.tag || '', image: row.image || '', featured: !!row.featured, available: !!row.available };
+  }
+
+  async function syncPublicMenu() {
+    try {
+      const { data, error } = await supabase.from('menu_items').select('*').order('sort_order');
+      if (error || !data?.length) return;
+      state.menu = data.map(mapDbMenu);
+      remoteReady = true;
+      persist();
+      renderMenuBrowser(); renderPreviewCards(); renderCart();
+    } catch (error) { /* Local menu remains available if the network is offline. */ }
+  }
+
+  async function bootAdmin() {
+    document.body.classList.add('admin-auth-loading');
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      adminSession = sessionData.session;
+      if (!adminSession) { showAdminLogin(); return; }
+      const { data: profile, error: profileError } = await supabase.from('staff_profiles').select('role,active,display_name').eq('user_id', adminSession.user.id).maybeSingle();
+      if (profileError || !profile?.active) { await supabase.auth.signOut(); showAdminLogin('Akun ini belum diaktifkan sebagai staf Barmanta.'); return; }
+      remoteReady = true;
+      currentView = 'admin';
+      showAdminDashboard();
+      $('#dataPill').textContent = `Terhubung · ${profile.role.replace('_', ' ')}`;
+      const [menuResult, salesResult, orderResult] = await Promise.all([
+        supabase.from('menu_items').select('*').order('sort_order'),
+        supabase.from('sales').select('*,sale_items(*)').order('sold_at', { ascending: false }),
+        supabase.from('orders').select('*,order_items(*)').order('created_at', { ascending: false }).limit(200)
+      ]);
+      if (menuResult.error || salesResult.error || orderResult.error) throw menuResult.error || salesResult.error || orderResult.error;
+      state.menu = (menuResult.data || []).map(mapDbMenu);
+      state.transactions = (salesResult.data || []).map(row => ({ id: row.sale_code, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, channel: row.channel, status: row.status, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
+      state.orders = (orderResult.data || []).map(row => ({ id: row.order_code, table: row.table_number, ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
+      state.sample = false;
+      persist();
+      renderAdmin();
+      orderSubscription = supabase.channel('barmanta-orders').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => refreshRemoteOrders()).subscribe();
+    } catch (error) {
+      showAdminLogin('Tidak dapat memverifikasi akun. Pastikan skema Supabase sudah dijalankan.');
+    }
+  }
+
+  async function refreshRemoteOrders() {
+    const { data, error } = await supabase.from('orders').select('*,order_items(*)').order('created_at', { ascending: false }).limit(200);
+    if (error) return;
+    state.orders = (data || []).map(row => ({ id: row.order_code, table: row.table_number, ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
+    persist(); renderAdmin();
+  }
+
   function init() {
     state = loadState();
-    $('#year').textContent = new Date().getFullYear();
+    $('#year')?.textContent && ($('#year').textContent = new Date().getFullYear());
     const now = new Date();
     adminMonth = now.getMonth(); adminYear = now.getFullYear(); salesMonth = now.getMonth(); salesYear = now.getFullYear();
-    renderPreviewCards();
-    renderMiniReviews();
-    renderPhotos();
-    renderReviews();
-    renderMenuBrowser();
-    renderCart();
+    if (document.body.dataset.app === 'customer') {
+      renderPreviewCards();
+      renderMiniReviews();
+      renderPhotos();
+      renderReviews();
+      renderMenuBrowser();
+      renderCart();
+    }
     bindEvents();
-    showView();
+    if (document.body.dataset.app === 'customer') showView();
+    if (document.body.dataset.app === 'admin') {
+      if (!window.supabase || !window.BARMANTA_SUPABASE || /REPLACE_WITH/.test(window.BARMANTA_SUPABASE.url)) {
+        showAdminLogin('Konfigurasi Supabase belum tersedia. Periksa assets/supabase-config.js.');
+      } else {
+        supabase = window.supabase.createClient(window.BARMANTA_SUPABASE.url, window.BARMANTA_SUPABASE.anonKey);
+        bootAdmin();
+      }
+    } else if (window.supabase && window.BARMANTA_SUPABASE && !/REPLACE_WITH/.test(window.BARMANTA_SUPABASE.url)) {
+      supabase = window.supabase.createClient(window.BARMANTA_SUPABASE.url, window.BARMANTA_SUPABASE.anonKey);
+      syncPublicMenu();
+    }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
