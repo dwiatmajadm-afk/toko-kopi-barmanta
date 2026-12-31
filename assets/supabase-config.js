@@ -1,2 +1,5 @@
-/* Public values are injected at deployment. Never put service_role here. */
-window.BARMANTA_SUPABASE = Object.freeze({ url: 'REPLACE_WITH_SUPABASE_PROJECT_URL', anonKey: 'REPLACE_WITH_SUPABASE_ANON_OR_PUBLISHABLE_KEY' });
+/* Supabase anon/publishable key is public by design. RLS protects database records. */
+window.BARMANTA_SUPABASE = Object.freeze({
+  url: 'https://xngtvymmicxqhbyxjbqu.supabase.co',
+  anonKey: 'sb_publishable_wcKKHe_BzSOP24fJqnYPsA_ls3VwyEt'
+});
