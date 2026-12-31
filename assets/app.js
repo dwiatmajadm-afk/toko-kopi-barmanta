@@ -905,7 +905,7 @@
   function bindAdminEvents() {
     $$('[data-admin]').forEach(button => button.addEventListener('click', () => setAdminPage(button.dataset.admin)));
     $('#newSaleBtn').addEventListener('click', openSaleDialog);
-    $('#demoDataBtn').addEventListener('click', loadSampleData);
+    $('#demoDataBtn')?.addEventListener('click', loadSampleData);
     $('#adminLogout')?.addEventListener('click', async () => { if (supabase) await supabase.auth.signOut(); window.location.reload(); });
     bindAdminLoginForm();
     $('#adminSales').addEventListener('click', event => {

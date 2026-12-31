@@ -151,7 +151,7 @@ declare
   v_menu public.menu_items%rowtype;
   v_qty integer;
 begin
-  if not public.is_barmanta_staff() then raise exception 'Akun staf aktif diperlukan'; end if;
+  if not public.has_barmanta_role(array['cashier', 'admin', 'super_admin']) then raise exception 'Akun staf aktif diperlukan'; end if;
   if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 or jsonb_array_length(p_items) > 40 then raise exception 'Item penjualan tidak valid'; end if;
   for v_item in select value from jsonb_array_elements(p_items) loop
     v_qty := (v_item->>'quantity')::integer;
@@ -192,6 +192,8 @@ alter table public.order_items enable row level security;
 alter table public.sales enable row level security;
 alter table public.sale_items enable row level security;
 alter table public.store_settings enable row level security;
+
+revoke all on public.staff_profiles, public.menu_items, public.orders, public.order_items, public.sales, public.sale_items, public.store_settings from anon, authenticated;
 
 drop policy if exists "staff read own active profile" on public.staff_profiles;
 create policy "staff read own active profile" on public.staff_profiles for select to authenticated
@@ -275,8 +277,13 @@ on conflict (id) do update set
 
 grant usage on schema public to anon, authenticated;
 grant select on public.menu_items to anon;
-grant select, insert, update, delete on public.menu_items to authenticated;
-grant select, insert, update, delete on public.orders, public.order_items, public.sales, public.sale_items, public.store_settings, public.staff_profiles to authenticated;
+grant select on public.menu_items to authenticated;
+grant update on public.menu_items to authenticated;
+grant select, update on public.orders to authenticated;
+grant select on public.order_items to authenticated;
+grant select, insert on public.sales to authenticated;
+grant select, insert on public.sale_items to authenticated;
+grant select, insert, update, delete on public.store_settings, public.staff_profiles to authenticated;
 grant usage, select on all sequences in schema public to authenticated, anon;
 
 do $$
