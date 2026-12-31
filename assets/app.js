@@ -367,27 +367,18 @@
     const customerNote = String(note || '').trim();
     const session = String(sessionCode || '').trim();
     const noteWithSession = session ? `${customerNote}${customerNote ? ' · ' : ''}Sesi QR ${session.slice(0, 8).toUpperCase()}`.slice(0, 160) : customerNote;
-    const newPayload = { p_table_number: table, p_items: items, p_customer_note: noteWithSession };
+    const notePayload = { p_table_number: table, p_items: items, p_customer_note: noteWithSession };
+    const sessionPayload = { ...notePayload, p_session_code: session };
     const missingFunction = result => {
       const message = result?.error?.message || '';
       return result?.error && /could not find the function|schema cache/i.test(message);
     };
-    const withFallback = (payload, fallback) => supabase.rpc('create_table_order', payload).then(result => {
-      if (!missingFunction(result)) return result;
-      return supabase.rpc('create_table_order', fallback);
+    const candidates = session ? [sessionPayload, notePayload, oldPayload] : customerNote ? [notePayload, oldPayload] : [oldPayload, notePayload];
+    const tryCandidate = index => supabase.rpc('create_table_order', candidates[index]).then(result => {
+      if (!missingFunction(result) || index >= candidates.length - 1) return result;
+      return tryCandidate(index + 1);
     });
-    if (session) {
-      return supabase.rpc('create_table_order', { p_table_number: table, p_items: items, p_customer_note: customerNote, p_session_code: session }).then(result => {
-        if (!missingFunction(result)) return result;
-        return withFallback(customerNote ? newPayload : oldPayload, customerNote ? oldPayload : newPayload);
-      });
-    }
-    // On the old database, send the compatible two-argument call right away.
-    // When the new schema is present, use the three-argument call first so the
-    // customer note is actually stored.
-    const firstPayload = customerNote ? newPayload : oldPayload;
-    const fallbackPayload = customerNote ? oldPayload : newPayload;
-    return withFallback(firstPayload, fallbackPayload);
+    return tryCandidate(0);
   }
 
   function sendOrder() {
