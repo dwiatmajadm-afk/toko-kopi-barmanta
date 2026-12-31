@@ -4,7 +4,7 @@ Jalankan `supabase/schema.sql` sekali di **Supabase Dashboard → SQL Editor**. 
 
 ## Konfigurasi browser
 
-`assets/supabase-config.js` sengaja tidak berisi credential di Git. Saat deploy, isi `url` dengan Project URL dan `anonKey` dengan anon/publishable key menggunakan secret deployment. Jangan pernah gunakan `service_role` key di browser atau APK.
+`assets/supabase-config.js` sengaja tidak berisi credential di Git. Salin `assets/supabase-config.example.js` ke `assets/supabase-config.js` pada tahap deployment lokal/build, lalu isi Project URL dan anon/publishable key dari secret deployment. GitHub Pages statis tidak dapat melakukan secret injection sendiri; jangan commit file berisi key. Jangan pernah gunakan `service_role` key di browser atau APK.
 
 ## Membuat pemilik super admin
 
