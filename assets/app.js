@@ -362,15 +362,17 @@
   }
 
   function createTableOrderRpc(table, items, note) {
-    const payload = { p_table_number: table, p_items: items, p_customer_note: note || '' };
-    return supabase.rpc('create_table_order', payload).then(result => {
-      const message = result.error?.message || '';
-      const functionMissing = result.error && /could not find the function|schema cache/i.test(message);
-      if (!functionMissing) return result;
-      // Older deployments still expose the two-argument RPC. Keep ordering live
-      // while the database schema is being refreshed; the note is only saved by
-      // the newer three-argument function.
-      return supabase.rpc('create_table_order', { p_table_number: table, p_items: items });
+    const oldPayload = { p_table_number: table, p_items: items };
+    const newPayload = { p_table_number: table, p_items: items, p_customer_note: note || '' };
+    const missingFunction = result => {
+      const message = result?.error?.message || '';
+      return result?.error && /could not find the function|schema cache/i.test(message);
+    };
+    // Use the known two-argument RPC first. This prevents the old live schema
+    // from showing an error while the optional note column is being deployed.
+    return supabase.rpc('create_table_order', oldPayload).then(result => {
+      if (!missingFunction(result)) return result;
+      return supabase.rpc('create_table_order', newPayload);
     });
   }
 
