@@ -363,16 +363,20 @@
 
   function createTableOrderRpc(table, items, note) {
     const oldPayload = { p_table_number: table, p_items: items };
-    const newPayload = { p_table_number: table, p_items: items, p_customer_note: note || '' };
+    const customerNote = String(note || '').trim();
+    const newPayload = { p_table_number: table, p_items: items, p_customer_note: customerNote };
     const missingFunction = result => {
       const message = result?.error?.message || '';
       return result?.error && /could not find the function|schema cache/i.test(message);
     };
-    // Use the known two-argument RPC first. This prevents the old live schema
-    // from showing an error while the optional note column is being deployed.
-    return supabase.rpc('create_table_order', oldPayload).then(result => {
+    // On the old database, send the compatible two-argument call right away.
+    // When the new schema is present, use the three-argument call first so the
+    // customer note is actually stored.
+    const firstPayload = customerNote ? newPayload : oldPayload;
+    const fallbackPayload = customerNote ? oldPayload : newPayload;
+    return supabase.rpc('create_table_order', firstPayload).then(result => {
       if (!missingFunction(result)) return result;
-      return supabase.rpc('create_table_order', newPayload);
+      return supabase.rpc('create_table_order', fallbackPayload);
     });
   }
 
