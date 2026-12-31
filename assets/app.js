@@ -1301,11 +1301,22 @@
 
   function init() {
     state = loadState();
+    const qrTable = new URLSearchParams(window.location.search).get('meja');
+    const validQrTable = qrTable && /^[A-Za-z0-9-]{1,8}$/.test(qrTable.trim()) ? qrTable.trim() : '';
+    if (validQrTable) state.table = validQrTable;
     try { heldBills = JSON.parse(localStorage.getItem('barmanta_held_bills') || '[]'); } catch (_) { heldBills = []; }
     $('#year')?.textContent && ($('#year').textContent = new Date().getFullYear());
     const now = new Date();
     adminMonth = now.getMonth(); adminYear = now.getFullYear(); salesMonth = now.getMonth(); salesYear = now.getFullYear();
     if (document.body.dataset.app === 'customer') {
+      if (validQrTable) {
+        const tableInput = $('#tableNumber');
+        tableInput.readOnly = true;
+        tableInput.setAttribute('aria-label', `Nomor meja ${validQrTable}, diisi otomatis dari QR`);
+        tableInput.title = 'Nomor meja diisi otomatis dari QR meja';
+        const label = tableInput.closest('.table-field')?.querySelector('label');
+        if (label) label.innerHTML = `Meja dari QR <small>· ${esc(validQrTable)}</small>`;
+      }
       renderPreviewCards();
       renderMiniReviews();
       renderPhotos();
