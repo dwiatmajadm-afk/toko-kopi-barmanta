@@ -339,6 +339,7 @@
     $('#cartTax').textContent = rupiah(cart.tax);
     $('#cartTotal').textContent = rupiah(cart.total);
     $('#sendOrder').disabled = cart.count === 0;
+    $('#customerName').value = state.customerName || '';
     $('#tableNumber').value = state.table || '';
     $('#customerNote').value = state.customerNote || '';
     renderActiveOrder();
@@ -386,16 +387,17 @@
     if (!cart.count) { toast('Tambahkan menu ke keranjang dulu.'); return; }
     const table = String(state.table || '').trim();
     if (!/^[A-Za-z0-9-]{1,8}$/.test(table)) { toast('Masukkan nomor meja, misalnya 04.'); $('#tableNumber').focus(); return; }
+    const customerNote = [state.customerName ? `Nama: ${String(state.customerName).trim().slice(0, 40)}` : '', String(state.customerNote || '').trim()].filter(Boolean).join(' · ').slice(0, 160);
     if (remoteReady && supabase) {
       const button = $('#sendOrder');
       button.disabled = true;
-      createTableOrderRpc(table, cart.items.map(item => ({ menu_id: item.id, quantity: item.qty })), state.customerNote || '', cashierSessionCode)
+      createTableOrderRpc(table, cart.items.map(item => ({ menu_id: item.id, quantity: item.qty })), customerNote, cashierSessionCode)
         .then(({ data, error }) => {
           button.disabled = false;
           if (error) { toast(`Pesanan gagal dikirim: ${error.message}`); return; }
           state.lastOrderId = data.order_code;
           state.lastOrderData = data;
-          state.cart = {}; state.customerNote = '';
+          state.cart = {}; state.customerName = ''; state.customerNote = '';
           persist();
           renderCart();
           toast(`Pesanan ${data.order_code} terkirim ke kasir.`);
@@ -410,14 +412,14 @@
     const seq = state.orderSeq || 8;
     state.orderSeq = seq + 1;
     const order = {
-      id: `QR-${pad(seq, 3)}`, seq, table: state.table || '', note: state.customerNote || '', sessionCode: cashierSessionCode,
+      id: `QR-${pad(seq, 3)}`, seq, table: state.table || '', note: customerNote, sessionCode: cashierSessionCode,
       items: cart.items.map(item => ({ id: item.id, name: item.name, price: item.price, qty: item.qty })),
       subtotal: cart.subtotal, tax: cart.tax, total: cart.total,
       status: 'Baru', ts: Date.now(), payment: 'Bayar di kasir', sample: false
     };
     state.orders.unshift(order);
     state.lastOrderId = order.id;
-    state.cart = {}; state.customerNote = '';
+    state.cart = {}; state.customerName = ''; state.customerNote = '';
     persist();
     renderCart();
     renderAdmin();
@@ -591,8 +593,8 @@
     url.search = '';
     url.searchParams.set('sesi', sessionCode);
     url.hash = '/menu';
-    const table = String(cashierTable || '').trim() || `Q${sessionCode.slice(0, 7).toUpperCase()}`;
-    if (cashierOrderType !== 'Bawa pulang') url.searchParams.set('meja', table);
+    const table = String(cashierTable || '').trim();
+    if (table && cashierOrderType !== 'Bawa pulang') url.searchParams.set('meja', table);
     const qr = window.qrcode(0, 'M');
     qr.addData(url.toString());
     qr.make();
@@ -602,7 +604,7 @@
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${cells.join('')}" fill="#102d20"/></svg>`;
     const dialog = ensureAppDialog('cashierSessionQrDialog');
     dialog.className = 'admin-dialog cashier-qr-dialog';
-    dialog.innerHTML = `<button type="button" class="dialog-x" data-dialog-close aria-label="Tutup">×</button><p class="eyebrow">Sesi pesanan baru</p><h2>Scan untuk buka menu</h2><p class="cashier-qr-table">${cashierOrderType !== 'Bawa pulang' ? `Meja/sesi <strong>${esc(table)}</strong>` : 'QR ini untuk satu sesi pelanggan'} · kode <code>${sessionCode.slice(0, 8).toUpperCase()}</code></p><img class="cashier-session-qr" alt="QR menu sesi pesanan" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}"><label class="cashier-qr-url">Tautan sesi<input readonly value="${esc(url.toString())}"></label><div class="dialog-actions"><button type="button" data-dialog-close>Tutup</button><button type="button" class="admin-primary" data-session-print>Cetak QR</button></div><small class="cashier-qr-expiry">Gunakan QR ini untuk satu pelanggan/sesi. Tutup dialog setelah sesi dimulai.</small>`;
+    dialog.innerHTML = `<button type="button" class="dialog-x" data-dialog-close aria-label="Tutup">×</button><p class="eyebrow">Sesi pesanan baru</p><h2>Scan untuk buka menu</h2><p class="cashier-qr-table">${table && cashierOrderType !== 'Bawa pulang' ? `Meja <strong>${esc(table)}</strong>` : 'QR ini untuk satu sesi pelanggan'} · kode <code>${sessionCode.slice(0, 8).toUpperCase()}</code></p><img class="cashier-session-qr" alt="QR menu sesi pesanan" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}"><label class="cashier-qr-url">Tautan sesi<input readonly value="${esc(url.toString())}"></label><div class="dialog-actions"><button type="button" data-dialog-close>Tutup</button><button type="button" class="admin-primary" data-session-print>Cetak QR</button></div><small class="cashier-qr-expiry">Gunakan QR ini untuk satu pelanggan/sesi. Tutup dialog setelah sesi dimulai.</small>`;
     dialog.querySelector('[data-session-print]').onclick = () => printSessionQr(svg, sessionCode, table, url.toString());
     dialog.showModal();
   }
@@ -1150,7 +1152,8 @@
       const button = event.target.closest('[data-cart-change]');
       if (button) changeCart(button.dataset.cartChange, button.dataset.delta);
     });
-    $('#clearCart').addEventListener('click', () => { state.cart = {}; state.customerNote = ''; persist(); renderCart(); toast('Keranjang dikosongkan.'); });
+    $('#clearCart').addEventListener('click', () => { state.cart = {}; state.customerName = ''; state.customerNote = ''; persist(); renderCart(); toast('Keranjang dikosongkan.'); });
+    $('#customerName').addEventListener('input', event => { state.customerName = event.target.value.slice(0, 40); persist(); });
     $('#tableNumber').addEventListener('input', event => { state.table = event.target.value.trim().slice(0, 8); persist(); });
     $('#customerNote').addEventListener('input', event => { state.customerNote = event.target.value.trim().slice(0, 160); persist(); });
     $('#sendOrder').addEventListener('click', sendOrder);
