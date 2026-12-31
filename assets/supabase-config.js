@@ -1,5 +1,5 @@
 /* Do not commit Supabase credentials. Inject these values in the deployment environment. */
 window.BARMANTA_SUPABASE = Object.freeze({
-  url: 'REPLACE_WITH_SUPABASE_PROJECT_URL',
-  anonKey: 'REPLACE_WITH_SUPABASE_ANON_OR_PUBLISHABLE_KEY'
+  url: 'https://xngtvymmicxqhbyxjbqu.supabase.co',
+  anonKey: 'sb_publishable_wcKKHe_BzSOP24fJqnYPsA_ls3VwyEt'
 });
