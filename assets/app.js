@@ -386,12 +386,21 @@
     const cart = cartDetails();
     if (!cart.count) { toast('Tambahkan menu ke keranjang dulu.'); return; }
     const table = String(state.table || '').trim();
-    if (!/^[A-Za-z0-9-]{1,8}$/.test(table)) { toast('Masukkan nomor meja, misalnya 04.'); $('#tableNumber').focus(); return; }
+    if (!/^\d{1,3}$/.test(table)) { toast('Masukkan nomor meja berupa angka, misalnya 04.'); $('#tableNumber').focus(); return; }
     const customerNote = [state.customerName ? `Nama: ${String(state.customerName).trim().slice(0, 40)}` : '', String(state.customerNote || '').trim()].filter(Boolean).join(' · ').slice(0, 160);
+    openCustomerOrderDialog(cart, table, customerNote);
+  }
+
+  function submitCustomerOrder(cart, table, customerNote, paymentMethod) {
+    const nameLine = state.customerName ? `Nama: ${String(state.customerName).trim().slice(0, 40)}` : '';
+    const paymentLine = `Pembayaran pilihan: ${paymentMethod} (mockup)`;
+    const rawNote = String(state.customerNote || '').trim();
+    const remaining = Math.max(0, 160 - [nameLine, paymentLine].filter(Boolean).join(' · ').length - (rawNote ? 3 : 0));
+    const note = [nameLine, paymentLine, rawNote.slice(0, remaining)].filter(Boolean).join(' · ');
     if (remoteReady && supabase) {
       const button = $('#sendOrder');
       button.disabled = true;
-      createTableOrderRpc(table, cart.items.map(item => ({ menu_id: item.id, quantity: item.qty })), customerNote, cashierSessionCode)
+      createTableOrderRpc(table, cart.items.map(item => ({ menu_id: item.id, quantity: item.qty })), note, cashierSessionCode)
         .then(({ data, error }) => {
           button.disabled = false;
           if (error) { toast(`Pesanan gagal dikirim: ${error.message}`); return; }
@@ -400,6 +409,7 @@
           state.cart = {}; state.customerName = ''; state.customerNote = '';
           persist();
           renderCart();
+          closeCustomerOrderDialog();
           toast(`Pesanan ${data.order_code} terkirim ke kasir.`);
           if (Date.now() - Number(state.reviewPromptedAt || 0) > 24 * 60 * 60 * 1000) {
             clearTimeout(reviewTimer);
@@ -412,16 +422,17 @@
     const seq = state.orderSeq || 8;
     state.orderSeq = seq + 1;
     const order = {
-      id: `QR-${pad(seq, 3)}`, seq, table: state.table || '', note: customerNote, sessionCode: cashierSessionCode,
+      id: `QR-${pad(seq, 3)}`, seq, table: state.table || '', customerName: state.customerName || '', note, payment: paymentMethod, sessionCode: cashierSessionCode,
       items: cart.items.map(item => ({ id: item.id, name: item.name, price: item.price, qty: item.qty })),
       subtotal: cart.subtotal, tax: cart.tax, total: cart.total,
-      status: 'Baru', ts: Date.now(), payment: 'Bayar di kasir', sample: false
+      status: 'Baru', ts: Date.now(), sample: false
     };
     state.orders.unshift(order);
     state.lastOrderId = order.id;
     state.cart = {}; state.customerName = ''; state.customerNote = '';
     persist();
     renderCart();
+    closeCustomerOrderDialog();
     renderAdmin();
     toast(`Pesanan ${order.id} berhasil dikirim ke kasir.`);
     const lastPrompt = Number(state.reviewPromptedAt || 0);
@@ -436,6 +447,24 @@
     }
   }
 
+  function openCustomerOrderDialog(cart, table, note) {
+    const dialog = ensureAppDialog('customerOrderDialog');
+    dialog.className = 'admin-dialog customer-order-dialog';
+    dialog.innerHTML = `<button type="button" class="dialog-x" data-order-cancel aria-label="Tutup">×</button><p class="eyebrow">Konfirmasi pesanan</p><h2>Sudah yakin kak dengan pesanannya?</h2><div class="confirm-order-summary"><div><span>Nama</span><strong>${esc(state.customerName || 'Belum diisi')}</strong></div><div><span>Nomor meja</span><strong>${esc(table)}</strong></div><div><span>Total</span><strong>${rupiah(cart.total)}</strong></div></div><p>Pilih metode pembayaran untuk simulasi. Pembayaran belum diproses dan tetap dilakukan di kasir.</p><form data-customer-order-form><div class="mock-payment-options"><label><input type="radio" name="mockPayment" value="Cash" checked><span class="mock-payment-icon">Rp</span><span><strong>Cash</strong><small>Bayar tunai di kasir</small></span></label><label><input type="radio" name="mockPayment" value="QRIS"><span class="mock-payment-icon">▦</span><span><strong>QRIS</strong><small>Simulasi, belum terhubung gateway</small></span></label><label><input type="radio" name="mockPayment" value="E-wallet"><span class="mock-payment-icon">◉</span><span><strong>E-wallet</strong><small>Simulasi, belum terhubung gateway</small></span></label></div><div class="dialog-actions"><button type="button" data-order-cancel>Periksa lagi</button><button class="admin-primary" type="submit">Konfirmasi Pesan</button></div></form>`;
+    dialog.querySelectorAll('[data-order-cancel]').forEach(button => button.addEventListener('click', closeCustomerOrderDialog));
+    dialog.querySelector('[data-customer-order-form]').addEventListener('submit', event => {
+      event.preventDefault();
+      const method = dialog.querySelector('input[name="mockPayment"]:checked')?.value || 'Cash';
+      submitCustomerOrder(cart, table, note, method);
+    });
+    dialog.showModal();
+  }
+
+  function closeCustomerOrderDialog() {
+    const dialog = $('#customerOrderDialog');
+    if (dialog?.open) dialog.close();
+  }
+
   function renderActiveOrder() {
     const el = $('#activeOrder');
     const order = state.orders.find(item => item.id === state.lastOrderId);
@@ -444,10 +473,11 @@
       'Baru': ['Pesanan sudah masuk antrean kasir.', 'Tim akan segera memprosesnya.'],
       'Diproses': ['Pesananmu sedang dibuat.', 'Tunggu sebentar, sebentar lagi siap.'],
       'Siap': ['Pesanan siap diambil di kasir.', `Sebutkan nomor ${order.id} saat mengambil.`],
-      'Selesai': ['Pesanan sudah selesai. Selamat menikmati!', 'Terima kasih sudah mampir ke Barmanta.']
+      'Selesai': ['Pesanan sudah selesai. Selamat menikmati!', 'Terima kasih sudah mampir ke Barmanta.'],
+      'Refund': ['Pesanan direfund.', 'Hubungi kasir jika ada pertanyaan.']
     }[order.status] || ['Status pesanan sedang diperbarui.', ''];
     el.hidden = false;
-    el.innerHTML = `<div><strong>${esc(order.id)} · ${esc(copy[0])}</strong><p>Meja ${esc(order.table)} · ${esc(copy[1])} Total ${rupiah(order.total)}</p></div><span class="status ${order.status === 'Baru' ? 'pending' : order.status === 'Diproses' ? 'processing' : ''}">${esc(order.status)}</span>`;
+    el.innerHTML = `<div><strong>${esc(order.id)} · ${esc(copy[0])}</strong><p>Meja ${esc(order.table)} · ${esc(copy[1])} Total ${rupiah(order.total)}</p></div><span class="status ${statusClass(order.status)}">${esc(order.status)}</span>`;
   }
 
   let photoDialog;
@@ -572,7 +602,7 @@
          <label class="pos-discount">Diskon<select id="posDiscount"><option value="0" ${Number(cashierDiscount) === 0 ? 'selected' : ''}>Tanpa diskon</option><option value="10" ${Number(cashierDiscount) === 10 ? 'selected' : ''}>10%</option><option value="15" ${Number(cashierDiscount) === 15 ? 'selected' : ''}>15%</option><option value="20" ${Number(cashierDiscount) === 20 ? 'selected' : ''}>20%</option></select></label>
         <div class="pos-totals"><div><span>Subtotal</span><b>${rupiah(cart.subtotal)}</b></div>${cart.discount ? `<div><span>Diskon</span><b>− ${rupiah(cart.discount)}</b></div>` : ''}<div><span>Layanan & pajak (5%)</span><b>${rupiah(cart.tax)}</b></div><div class="pos-grand"><span>Total</span><strong>${rupiah(cart.total)}</strong></div></div>
         <div class="pos-bill-actions"><button data-pos-hold ${cart.items.length ? '' : 'disabled'}>Simpan tagihan</button><button data-pos-print ${cart.items.length ? '' : 'disabled'}>Cetak nota</button></div>
-        <button class="pos-charge" data-pos-charge ${cart.items.length ? '' : 'disabled'}><span>▣</span><strong>Bayar</strong><b>${rupiah(cart.total)}</b></button>
+          <button class="pos-charge" data-pos-charge ${cart.items.length ? '' : 'disabled'}><span>▣</span><strong>Pesan</strong><b>${rupiah(cart.total)}</b></button>
         <button class="pos-clear" data-pos-clear ${cart.items.length ? '' : 'disabled'}>Kosongkan tagihan</button>
       </aside>
     </div>`;
@@ -585,6 +615,15 @@
     return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
   }
 
+  function nextQrTableNumber() {
+    const key = 'barmanta_next_qr_table';
+    let number = 1;
+    try { number = Number(localStorage.getItem(key)) || 1; } catch (_) {}
+    number = ((Math.max(1, number) - 1) % 12) + 1;
+    try { localStorage.setItem(key, String(number % 12 + 1)); } catch (_) {}
+    return String(number).padStart(2, '0');
+  }
+
   function openCashierSessionQr() {
     if (typeof window.qrcode !== 'function') { toast('QR belum dapat dibuat. Periksa koneksi internet lalu coba lagi.'); return; }
     const sessionCode = makeQrSessionCode();
@@ -593,8 +632,9 @@
     url.search = '';
     url.searchParams.set('sesi', sessionCode);
     url.hash = '/menu';
-    const table = String(cashierTable || '').trim();
-    if (table && cashierOrderType !== 'Bawa pulang') url.searchParams.set('meja', table);
+    const typedTable = String(cashierTable || '').trim();
+    const table = /^\d{1,3}$/.test(typedTable) ? typedTable : nextQrTableNumber();
+    if (cashierOrderType !== 'Bawa pulang') url.searchParams.set('meja', table);
     const qr = window.qrcode(0, 'M');
     qr.addData(url.toString());
     qr.make();
@@ -604,7 +644,7 @@
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${cells.join('')}" fill="#102d20"/></svg>`;
     const dialog = ensureAppDialog('cashierSessionQrDialog');
     dialog.className = 'admin-dialog cashier-qr-dialog';
-    dialog.innerHTML = `<button type="button" class="dialog-x" data-dialog-close aria-label="Tutup">×</button><p class="eyebrow">Sesi pesanan baru</p><h2>Scan untuk buka menu</h2><p class="cashier-qr-table">${table && cashierOrderType !== 'Bawa pulang' ? `Meja <strong>${esc(table)}</strong>` : 'QR ini untuk satu sesi pelanggan'} · kode <code>${sessionCode.slice(0, 8).toUpperCase()}</code></p><img class="cashier-session-qr" alt="QR menu sesi pesanan" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}"><label class="cashier-qr-url">Tautan sesi<input readonly value="${esc(url.toString())}"></label><div class="dialog-actions"><button type="button" data-dialog-close>Tutup</button><button type="button" class="admin-primary" data-session-print>Cetak QR</button></div><small class="cashier-qr-expiry">Gunakan QR ini untuk satu pelanggan/sesi. Tutup dialog setelah sesi dimulai.</small>`;
+    dialog.innerHTML = `<button type="button" class="dialog-x" data-dialog-close aria-label="Tutup">×</button><p class="eyebrow">Sesi pesanan baru</p><h2>Scan untuk buka menu</h2><p class="cashier-qr-table">${cashierOrderType !== 'Bawa pulang' ? `Meja <strong>${esc(table)}</strong>` : 'QR ini untuk satu sesi pelanggan'} · kode <code>${sessionCode.slice(0, 8).toUpperCase()}</code></p><img class="cashier-session-qr" alt="QR menu sesi pesanan" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}"><label class="cashier-qr-url">Tautan sesi<input readonly value="${esc(url.toString())}"></label><div class="dialog-actions"><button type="button" data-dialog-close>Tutup</button><button type="button" class="admin-primary" data-session-print>Cetak QR</button></div><small class="cashier-qr-expiry">Gunakan QR ini untuk satu pelanggan/sesi. Tutup dialog setelah sesi dimulai.</small>`;
     dialog.querySelector('[data-session-print]').onclick = () => printSessionQr(svg, sessionCode, table, url.toString());
     dialog.showModal();
   }
@@ -705,6 +745,11 @@
     return { revenue, count, qty, average: count ? revenue / count : 0 };
   }
 
+  function refundTotalForDay(ts) {
+    const date = new Date(ts).toDateString();
+    return state.transactions.filter(item => item.status === 'Refund' && new Date(item.refundedAt || item.ts).toDateString() === date).reduce((sum, item) => sum + item.total, 0);
+  }
+
   function growth(current, previous) {
     if (!previous) return current ? 100 : 0;
     return ((current - previous) / previous) * 100;
@@ -727,6 +772,8 @@
     const length = new Date(year, month + 1, 0).getDate();
     const values = Array(length).fill(0);
     transactionsForMonth(year, month).forEach(item => { values[new Date(item.ts).getDate() - 1] += item.total; });
+    state.transactions.filter(item => item.status === 'Refund' && sameMonth(item.refundedAt || item.ts, year, month)).forEach(item => { values[new Date(item.refundedAt || item.ts).getDate() - 1] -= item.total; });
+    values.forEach((value, index) => { if (value < 0) values[index] = 0; });
     return { labels: values.map((_, i) => String(i + 1)), values };
   }
 
@@ -810,14 +857,15 @@
     const currentStats = salesIn(current);
     const previousStats = salesIn(previous);
     const daily = dailySeries(adminYear, adminMonth);
+    const todayRefunds = refundTotalForDay(Date.now());
     const dim = new Date(adminYear, adminMonth + 1, 0).getDate();
     const dailyTarget = (state.monthlyTarget || MONTHLY_TARGET) / dim;
     const progress = Math.min(100, currentStats.revenue / (state.monthlyTarget || MONTHLY_TARGET) * 100);
-    const pendingCount = state.orders.filter(order => order.status !== 'Selesai').length;
+    const pendingCount = state.orders.filter(order => !['Selesai', 'Refund', 'Batal'].includes(order.status)).length;
     const growthRevenue = growth(currentStats.revenue, previousStats.revenue);
     $('#adminOverview').innerHTML = `
       <div class="admin-kpis">
-        <article class="kpi"><div class="kpi-top"><span>Penjualan ${MONTHS[adminMonth]}</span><span class="kpi-icon">↗</span></div><strong>${rupiah(currentStats.revenue)}</strong>${growthLabel(growthRevenue)}</article>
+        <article class="kpi"><div class="kpi-top"><span>Penjualan ${MONTHS[adminMonth]}</span><span class="kpi-icon">↗</span></div><strong>${rupiah(currentStats.revenue)}</strong>${todayRefunds ? `<small class="refund-day-note">Refund hari ini: −${rupiah(todayRefunds)}</small>` : ''}${growthLabel(growthRevenue)}</article>
         <article class="kpi"><div class="kpi-top"><span>Jumlah transaksi</span><span class="kpi-icon">▤</span></div><strong>${currentStats.count}</strong><small>${MONTHS[adminMonth]} ${adminYear}${pendingCount ? ` · ${pendingCount} pesanan antre` : ''}</small></article>
         <article class="kpi"><div class="kpi-top"><span>Rata-rata transaksi</span><span class="kpi-icon">◉</span></div><strong>${rupiah(currentStats.average)}</strong><small>Nilai belanja per pesanan</small></article>
         <article class="kpi"><div class="kpi-top"><span>Item terjual</span><span class="kpi-icon">✦</span></div><strong>${currentStats.qty}</strong><small>Total gelas &amp; tambahan</small></article>
@@ -924,16 +972,57 @@
      $('#adminProducts').innerHTML = `<article class="admin-card"><div class="admin-card-head"><div><h2>Daftar menu &amp; produk</h2><p>${state.menu.length} item · harga dapat diubah, produk dapat ditandai habis</p></div><span class="status">Tersinkron ke web pelanggan</span></div><div class="product-admin-grid">${state.menu.map(item => `<div class="product-admin-row"><span class="product-admin-thumb">${esc(item.name.charAt(0))}</span><div><strong>${esc(item.name)} ${item.available ? '' : '<span class="status cancelled">Habis</span>'}</strong><small>${esc(item.cat)} · ${esc(item.desc)}</small></div><b>${rupiah(item.price)}</b><button data-edit-product="${esc(item.id)}">Ubah</button></div>`).join('')}</div><div class="admin-note"><b>Catatan data menu.</b> Nama dan harga diambil dari foto papan menu publik di Google Maps. Beberapa angka di kolom kanan foto tampak terpotong; periksa kembali harga Ice Coffee dan Non Coffee sebelum dipakai untuk transaksi nyata.</div></article>`;
   }
 
+  function orderCustomerInfo(order) {
+    const raw = String(order.note || '');
+    let note = raw;
+    let name = String(order.customerName || '').trim();
+    const nameMatch = raw.match(/(?:^| · )Nama:\s*([^·]+?)(?= · |$)/i);
+    if (nameMatch) { if (!name) name = nameMatch[1].trim(); note = note.replace(nameMatch[0], '').replace(/^ · | · $/g, '').trim(); }
+    const paymentMatch = note.match(/(?:^| · )Pembayaran pilihan:\s*([^·]+?)(?:\s*\(mockup\))?(?= · |$)/i);
+    const paymentChoice = paymentMatch ? paymentMatch[1].trim() : '';
+    if (paymentMatch) note = note.replace(paymentMatch[0], '').replace(/^ · | · $/g, '').trim();
+    const sessionMatch = note.match(/(?:^| · )Sesi QR [A-F0-9]{8}/i);
+    if (sessionMatch) note = note.replace(sessionMatch[0], '').replace(/^ · | · $/g, '').trim();
+    return { name, note, paymentChoice };
+  }
+
+  function statusClass(status) {
+    return status === 'Baru' ? 'pending' : status === 'Diproses' ? 'processing' : status === 'Refund' ? 'refund' : '';
+  }
+
   function renderOrdersAdmin() {
     const orders = [...state.orders].sort((a, b) => b.ts - a.ts);
     const nextLabel = { 'Baru': 'Mulai proses', 'Diproses': 'Tandai siap', 'Siap': 'Selesaikan pesanan' };
-    $('#adminOrders').innerHTML = orders.length ? orders.map(order => `<article class="order-admin-card"><div><strong>${esc(order.id)} · Meja ${esc(order.table || '-')}</strong>${order.sessionCode ? `<span class="order-session-code">QR ${esc(order.sessionCode.slice(0, 8).toUpperCase())}</span>` : ''}<small>${formatDateLong(order.ts)} pukul ${formatTime(order.ts)}${order.sample ? ' · data contoh' : ' · pesanan pelanggan'}</small><p>${order.items.map(item => `${esc(item.name)} × ${item.qty}`).join('<br>')}</p>${order.note ? `<div class="order-note"><b>Catatan:</b> ${esc(order.note)}</div>` : ''}</div><div class="order-admin-side"><b>${rupiah(order.total)}</b><span class="status ${order.status === 'Baru' ? 'pending' : order.status === 'Diproses' ? 'processing' : ''}">${esc(order.status)}</span>${order.status !== 'Selesai' ? `<button class="order-action-btn" data-advance-order="${esc(order.id)}">${nextLabel[order.status]} →</button>` : ''}</div></article>`).join('') : '<div class="empty-state"><strong>Belum ada pesanan masuk.</strong>Pesanan dari halaman Menu pelanggan akan muncul di sini.</div>';
+    $('#adminOrders').innerHTML = orders.length ? orders.map(order => {
+      const info = orderCustomerInfo(order);
+      const items = order.items.map(item => `<li><span>${esc(item.name)}</span><b>× ${item.qty}</b></li>`).join('');
+      const paymentLine = info.paymentChoice ? `<div class="order-payment-choice"><span>Pilihan pembayaran</span><strong>${esc(info.paymentChoice)} <small>mockup</small></strong></div>` : '';
+      return `<article class="order-admin-card ${order.status === 'Refund' ? 'is-refund' : ''}">
+        <div class="order-admin-main">
+          <div class="order-admin-head"><strong>${esc(order.id)}</strong>${order.sample ? '<span class="order-data-tag">Data contoh</span>' : ''}<small>${formatDateLong(order.ts)} pukul ${formatTime(order.ts)}</small></div>
+          <div class="order-info-grid">
+            <div class="order-info-cell"><span>Nama customer</span><strong>${esc(info.name || 'Belum diisi')}</strong></div>
+            <div class="order-info-cell"><span>Nomor meja</span><strong>${esc(order.table || '-')}</strong></div>
+            ${order.sessionCode ? `<div class="order-info-cell"><span>Kode QR</span><strong>${esc(order.sessionCode.slice(0, 8).toUpperCase())}</strong></div>` : ''}
+          </div>
+          <div class="order-detail-grid">
+            <div class="order-items-panel"><span>Rincian pesanan</span><ul>${items}</ul></div>
+            <div class="order-note ${info.note ? '' : 'is-empty'}"><span>Keterangan customer</span><p>${esc(info.note || 'Tidak ada keterangan tambahan.')}</p>${paymentLine}</div>
+          </div>
+        </div>
+        <div class="order-admin-side">
+          <b>${rupiah(order.total)}</b>
+          <span class="status ${statusClass(order.status)}">${esc(order.status)}</span>
+          ${order.status === 'Refund' ? '<small class="order-refunded-label">Dana sudah dikembalikan</small>' : `${order.status !== 'Selesai' ? `<button class="order-action-btn" data-advance-order="${esc(order.id)}">${nextLabel[order.status]} →</button>` : ''}<button class="order-refund-btn" data-refund-order="${esc(order.id)}">Refund</button>`}
+        </div>
+      </article>`;
+    }).join('') : '<div class="empty-state"><strong>Belum ada pesanan masuk.</strong>Pesanan dari halaman Menu pelanggan akan muncul di sini.</div>';
   }
 
   function renderAdmin() {
     const pill = $('#dataPill');
     if (pill) pill.textContent = remoteReady ? 'Supabase · data nyata' : (state.transactions.some(tx => tx.sample) ? 'Mode contoh · data ilustrasi' : 'Data lokal perangkat');
-    const pending = state.orders.filter(order => order.status !== 'Selesai').length;
+    const pending = state.orders.filter(order => !['Selesai', 'Refund', 'Batal'].includes(order.status)).length;
     const badge = $('#navOrderCount');
     if (badge) { badge.textContent = pending; badge.style.display = pending ? 'grid' : 'none'; }
     if (currentView !== 'admin') return;
@@ -970,13 +1059,62 @@
     toast(order.status === 'Selesai' ? `${order.id} selesai dan masuk ke laporan penjualan.` : `${order.id} sekarang berstatus ${order.status}.`);
   }
 
-  async function recordSaleFromOrder(order) {
-    const { error } = await supabase.rpc('create_staff_sale', { p_items: order.items.map(item => ({ menu_id: item.id, quantity: item.qty })), p_payment_method: 'Tunai' });
-    if (error) toast(`Pesanan selesai, tetapi pencatatan penjualan gagal: ${error.message}`);
-    else {
-      const { data } = await supabase.from('sales').select('*,sale_items(*)').order('sold_at', { ascending: false }).limit(1);
-      if (data?.[0]) { const row = data[0]; state.transactions.unshift({ id: row.sale_code, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, channel: row.channel, status: row.status, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }); renderAdmin(); }
+  function openRefundDialog(id) {
+    const order = state.orders.find(item => item.id === id);
+    if (!order || order.status === 'Refund') return;
+    const info = orderCustomerInfo(order);
+    const dialog = ensureAppDialog('refundOrderDialog');
+    dialog.className = 'admin-dialog refund-order-dialog';
+    dialog.innerHTML = `<button type="button" class="dialog-x" data-refund-cancel aria-label="Tutup">×</button><p class="eyebrow">Refund pesanan</p><h2>Catat refund untuk ${esc(order.id)}?</h2><div class="confirm-order-summary"><div><span>Customer</span><strong>${esc(info.name || 'Belum diisi')}</strong></div><div><span>Nomor meja</span><strong>${esc(order.table || '-')}</strong></div><div><span>Nominal refund</span><strong>${rupiah(order.total)}</strong></div></div><p class="refund-warning">Pesanan akan ditandai Refund dan nominalnya dikeluarkan dari pendapatan harian. Tindakan ini tidak dapat dibatalkan dari dashboard.</p><div class="dialog-actions"><button type="button" data-refund-cancel>Batal</button><button type="button" class="refund-confirm-btn" data-refund-confirm="${esc(order.id)}">Ya, catat refund</button></div>`;
+    dialog.querySelectorAll('[data-refund-cancel]').forEach(button => button.addEventListener('click', () => dialog.close()));
+    dialog.querySelector('[data-refund-confirm]').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      const ok = await refundOrder(order.id);
+      if (ok) dialog.close();
+      else button.disabled = false;
+    });
+    dialog.showModal();
+  }
+
+  async function refundOrder(id) {
+    const order = state.orders.find(item => item.id === id);
+    if (!order || order.status === 'Refund') return false;
+    const linkedTx = state.transactions.find(tx => (order.remoteId && tx.orderId === order.remoteId) || tx.id === `BM-${order.id}`);
+    if (remoteReady && supabase && order.remoteId) {
+      const { error: saleError } = await supabase.rpc('refund_sale', { p_order_id: order.remoteId, p_sale_code: linkedTx?.id || '' });
+      if (saleError && /could not find the function|schema cache/i.test(saleError.message || '')) {
+        const { error } = await supabase.from('orders').update({ status: 'Refund', updated_at: new Date().toISOString() }).eq('id', order.remoteId);
+        if (error) { toast(`Refund gagal dicatat: ${error.message}`); return false; }
+        if (linkedTx && !linkedTx.id.startsWith('BM-')) {
+          const { error: fallbackError } = await supabase.from('sales').update({ status: 'Refund' }).eq('sale_code', linkedTx.id);
+          if (fallbackError) toast(`Status pesanan tersimpan, tetapi refund penjualan perlu dicek: ${fallbackError.message}`);
+        }
+      } else if (saleError) { toast(`Refund gagal dicatat: ${saleError.message}`); return false; }
     }
+    order.status = 'Refund';
+    order.refundedAt = Date.now();
+    if (linkedTx) { linkedTx.status = 'Refund'; linkedTx.refundedAt = order.refundedAt; }
+    persist();
+    if (adminPage === 'orders') renderOrdersAdmin(); else renderAdmin();
+    renderActiveOrder();
+    toast(`${order.id} dicatat refund dan dikeluarkan dari pendapatan.`);
+    return true;
+  }
+
+  async function recordSaleFromOrder(order) {
+    const { error } = await supabase.rpc('record_order_sale', { p_order_id: order.remoteId, p_payment_method: 'Tunai' });
+    if (error && /could not find the function|schema cache/i.test(error.message || '')) {
+      const fallback = await supabase.rpc('create_staff_sale', { p_items: order.items.map(item => ({ menu_id: item.id, quantity: item.qty })), p_payment_method: 'Tunai' });
+      if (fallback.error) { toast(`Pesanan selesai, tetapi pencatatan penjualan gagal: ${fallback.error.message}`); return; }
+    } else if (error) { toast(`Pesanan selesai, tetapi pencatatan penjualan gagal: ${error.message}`); return; }
+    const [saleResult, orderResult] = await Promise.all([
+      supabase.from('sales').select('*,sale_items(*)').order('sold_at', { ascending: false }),
+      supabase.from('orders').select('*,order_items(*)').order('created_at', { ascending: false }).limit(200)
+    ]);
+    if (!saleResult.error) state.transactions = (saleResult.data || []).map(row => ({ id: row.sale_code, orderId: row.order_id, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, discount: row.discount_amount || 0, tax: row.tax, total: row.total, payment: row.payment_method, channel: row.channel, status: row.status, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
+    if (!orderResult.error) state.orders = (orderResult.data || []).map(row => ({ id: row.order_code, table: row.table_number, note: row.customer_note || '', sessionCode: row.session_code || '', ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
+    persist(); renderAdmin();
   }
 
   function exportCsv() {
@@ -1211,7 +1349,9 @@
        if (event.target.closest('[data-pos-hold]')) { saveHeldBill(); return; }
        if (event.target.closest('[data-pos-held]')) { showHeldBills(); return; }
        if (event.target.closest('[data-pos-print]')) { printCashierBill(); return; }
-      if (event.target.closest('[data-pos-charge]')) { chargeCashier(); return; }
+       if (event.target.closest('[data-pos-charge]')) { chargeCashier(); return; }
+       const refund = event.target.closest('[data-refund-order]');
+       if (refund) { openRefundDialog(refund.dataset.refundOrder); return; }
        if (event.target.closest('[data-pos-clear]')) { cashierCart = {}; cashierCustomer = ''; cashierDiscount = 0; cashierTable = ''; renderCashier(); return; }
       const editProduct = event.target.closest('[data-edit-product]');
       if (editProduct) openProductDialog(editProduct.dataset.editProduct);
@@ -1317,8 +1457,8 @@
       ]);
       if (menuResult.error || salesResult.error || orderResult.error) throw menuResult.error || salesResult.error || orderResult.error;
       state.menu = (menuResult.data || []).map(mapDbMenu);
-       state.transactions = (salesResult.data || []).map(row => ({ id: row.sale_code, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, discount: row.discount_amount || 0, tax: row.tax, total: row.total, payment: row.payment_method, channel: row.channel, status: row.status, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
-    state.orders = (orderResult.data || []).map(row => ({ id: row.order_code, table: row.table_number, note: row.customer_note || '', sessionCode: row.session_code || '', ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
+        state.transactions = (salesResult.data || []).map(row => ({ id: row.sale_code, orderId: row.order_id, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, discount: row.discount_amount || 0, tax: row.tax, total: row.total, payment: row.payment_method, channel: row.channel, status: row.status, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
+     state.orders = (orderResult.data || []).map(row => ({ id: row.order_code, table: row.table_number, note: row.customer_note || '', sessionCode: row.session_code || '', ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
       state.sample = false;
       persist();
       renderAdmin();
@@ -1343,8 +1483,11 @@
 
   function init() {
     state = loadState();
-    const qrTable = new URLSearchParams(window.location.search).get('meja');
+    const rawQrTable = new URLSearchParams(window.location.search).get('meja') || '';
     cashierSessionCode = new URLSearchParams(window.location.search).get('sesi') || '';
+    const legacySessionTable = /^Q[A-F0-9]{7}$/i.test(rawQrTable.trim());
+    const qrSeed = legacySessionTable ? Array.from(cashierSessionCode || rawQrTable).reduce((sum, char) => sum + char.charCodeAt(0), 0) : 0;
+    const qrTable = legacySessionTable ? String(qrSeed % 12 + 1).padStart(2, '0') : rawQrTable;
     const validQrTable = qrTable && /^[A-Za-z0-9-]{1,8}$/.test(qrTable.trim()) ? qrTable.trim() : '';
     if (validQrTable) state.table = validQrTable;
     try { heldBills = JSON.parse(localStorage.getItem('barmanta_held_bills') || '[]'); } catch (_) { heldBills = []; }
@@ -1357,7 +1500,7 @@
         tableInput.readOnly = true;
         tableInput.setAttribute('aria-label', `Nomor meja ${validQrTable}, diisi otomatis dari QR`);
         tableInput.title = 'Nomor meja diisi otomatis dari QR meja';
-        const label = tableInput.closest('.table-field')?.querySelector('label');
+        const label = tableInput.closest('.customer-details')?.querySelector('label[for="tableNumber"]');
         if (label) label.innerHTML = `Meja dari QR <small>· ${esc(validQrTable)}</small>`;
       }
       renderPreviewCards();
