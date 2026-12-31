@@ -93,6 +93,7 @@
   let orderPollTimer = null;
   let knownOrderIds = new Set();
   let audioContext = null;
+  let cashierSessionCode = '';
 
   const esc = (value = '') => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const rupiah = n => 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(Math.round(n || 0));
@@ -361,23 +362,32 @@
     renderCart();
   }
 
-  function createTableOrderRpc(table, items, note) {
+  function createTableOrderRpc(table, items, note, sessionCode = '') {
     const oldPayload = { p_table_number: table, p_items: items };
     const customerNote = String(note || '').trim();
-    const newPayload = { p_table_number: table, p_items: items, p_customer_note: customerNote };
+    const session = String(sessionCode || '').trim();
+    const noteWithSession = session ? `${customerNote}${customerNote ? ' · ' : ''}Sesi QR ${session.slice(0, 8).toUpperCase()}`.slice(0, 160) : customerNote;
+    const newPayload = { p_table_number: table, p_items: items, p_customer_note: noteWithSession };
     const missingFunction = result => {
       const message = result?.error?.message || '';
       return result?.error && /could not find the function|schema cache/i.test(message);
     };
+    const withFallback = (payload, fallback) => supabase.rpc('create_table_order', payload).then(result => {
+      if (!missingFunction(result)) return result;
+      return supabase.rpc('create_table_order', fallback);
+    });
+    if (session) {
+      return supabase.rpc('create_table_order', { p_table_number: table, p_items: items, p_customer_note: customerNote, p_session_code: session }).then(result => {
+        if (!missingFunction(result)) return result;
+        return withFallback(customerNote ? newPayload : oldPayload, customerNote ? oldPayload : newPayload);
+      });
+    }
     // On the old database, send the compatible two-argument call right away.
     // When the new schema is present, use the three-argument call first so the
     // customer note is actually stored.
     const firstPayload = customerNote ? newPayload : oldPayload;
     const fallbackPayload = customerNote ? oldPayload : newPayload;
-    return supabase.rpc('create_table_order', firstPayload).then(result => {
-      if (!missingFunction(result)) return result;
-      return supabase.rpc('create_table_order', fallbackPayload);
-    });
+    return withFallback(firstPayload, fallbackPayload);
   }
 
   function sendOrder() {
@@ -388,7 +398,7 @@
     if (remoteReady && supabase) {
       const button = $('#sendOrder');
       button.disabled = true;
-      createTableOrderRpc(table, cart.items.map(item => ({ menu_id: item.id, quantity: item.qty })), state.customerNote || '')
+      createTableOrderRpc(table, cart.items.map(item => ({ menu_id: item.id, quantity: item.qty })), state.customerNote || '', cashierSessionCode)
         .then(({ data, error }) => {
           button.disabled = false;
           if (error) { toast(`Pesanan gagal dikirim: ${error.message}`); return; }
@@ -409,7 +419,7 @@
     const seq = state.orderSeq || 8;
     state.orderSeq = seq + 1;
     const order = {
-      id: `QR-${pad(seq, 3)}`, seq, table: state.table || '', note: state.customerNote || '',
+      id: `QR-${pad(seq, 3)}`, seq, table: state.table || '', note: state.customerNote || '', sessionCode: cashierSessionCode,
       items: cart.items.map(item => ({ id: item.id, name: item.name, price: item.price, qty: item.qty })),
       subtotal: cart.subtotal, tax: cart.tax, total: cart.total,
       status: 'Baru', ts: Date.now(), payment: 'Bayar di kasir', sample: false
@@ -573,6 +583,43 @@
         <button class="pos-clear" data-pos-clear ${cart.items.length ? '' : 'disabled'}>Kosongkan tagihan</button>
       </aside>
     </div>`;
+  }
+
+  function makeQrSessionCode() {
+    const bytes = new Uint8Array(12);
+    if (window.crypto?.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  }
+
+  function openCashierSessionQr() {
+    if (typeof window.qrcode !== 'function') { toast('QR belum dapat dibuat. Periksa koneksi internet lalu coba lagi.'); return; }
+    const sessionCode = makeQrSessionCode();
+    const url = new URL(window.location.href);
+    url.pathname = url.pathname.replace(/admin\.html$/i, 'index.html');
+    url.search = '';
+    url.searchParams.set('sesi', sessionCode);
+    url.hash = '/menu';
+    const table = String(cashierTable || '').trim() || `Q${sessionCode.slice(0, 7).toUpperCase()}`;
+    if (cashierOrderType !== 'Bawa pulang') url.searchParams.set('meja', table);
+    const qr = window.qrcode(0, 'M');
+    qr.addData(url.toString());
+    qr.make();
+    const count = qr.getModuleCount(), quiet = 4, size = count + quiet * 2;
+    const cells = [];
+    for (let row = 0; row < count; row++) for (let col = 0; col < count; col++) if (qr.isDark(row, col)) cells.push(`M${col + quiet},${row + quiet}h1v1h-1z`);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${cells.join('')}" fill="#102d20"/></svg>`;
+    const dialog = ensureAppDialog('cashierSessionQrDialog');
+    dialog.className = 'admin-dialog cashier-qr-dialog';
+    dialog.innerHTML = `<button type="button" class="dialog-x" data-dialog-close aria-label="Tutup">×</button><p class="eyebrow">Sesi pesanan baru</p><h2>Scan untuk buka menu</h2><p class="cashier-qr-table">${cashierOrderType !== 'Bawa pulang' ? `Meja/sesi <strong>${esc(table)}</strong>` : 'QR ini untuk satu sesi pelanggan'} · kode <code>${sessionCode.slice(0, 8).toUpperCase()}</code></p><img class="cashier-session-qr" alt="QR menu sesi pesanan" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}"><label class="cashier-qr-url">Tautan sesi<input readonly value="${esc(url.toString())}"></label><div class="dialog-actions"><button type="button" data-dialog-close>Tutup</button><button type="button" class="admin-primary" data-session-print>Cetak QR</button></div><small class="cashier-qr-expiry">Gunakan QR ini untuk satu pelanggan/sesi. Tutup dialog setelah sesi dimulai.</small>`;
+    dialog.querySelector('[data-session-print]').onclick = () => printSessionQr(svg, sessionCode, table, url.toString());
+    dialog.showModal();
+  }
+
+  function printSessionQr(svg, sessionCode, table, url) {
+    const frame = ensurePrintFrame();
+    frame.onload = () => { try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (_) { toast('Cetak QR tidak didukung di perangkat ini.'); } };
+    frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><title>QR Pesanan Barmanta</title><style>body{font:16px Arial,sans-serif;text-align:center;color:#183629;margin:30px}.qr{width:310px;height:310px;margin:20px auto}code{font-size:18px}.url{font-size:11px;overflow-wrap:anywhere;max-width:520px;margin:16px auto}</style></head><body><h1>KOPI BARMANTA</h1><h2>Scan untuk buka menu</h2>${table && cashierOrderType !== 'Bawa pulang' ? `<p>Meja ${esc(table)}</p>` : ''}<img class="qr" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}"><p>Kode sesi <code>${sessionCode.slice(0, 8).toUpperCase()}</code></p><p class="url">${esc(url)}</p></body></html>`;
   }
 
   function saveHeldBill() {
@@ -887,7 +934,7 @@
   function renderOrdersAdmin() {
     const orders = [...state.orders].sort((a, b) => b.ts - a.ts);
     const nextLabel = { 'Baru': 'Mulai proses', 'Diproses': 'Tandai siap', 'Siap': 'Selesaikan pesanan' };
-    $('#adminOrders').innerHTML = orders.length ? orders.map(order => `<article class="order-admin-card"><div><strong>${esc(order.id)} · Meja ${esc(order.table || '-')}</strong><small>${formatDateLong(order.ts)} pukul ${formatTime(order.ts)}${order.sample ? ' · data contoh' : ' · pesanan pelanggan'}</small><p>${order.items.map(item => `${esc(item.name)} × ${item.qty}`).join('<br>')}</p>${order.note ? `<div class="order-note"><b>Catatan:</b> ${esc(order.note)}</div>` : ''}</div><div class="order-admin-side"><b>${rupiah(order.total)}</b><span class="status ${order.status === 'Baru' ? 'pending' : order.status === 'Diproses' ? 'processing' : ''}">${esc(order.status)}</span>${order.status !== 'Selesai' ? `<button class="order-action-btn" data-advance-order="${esc(order.id)}">${nextLabel[order.status]} →</button>` : ''}</div></article>`).join('') : '<div class="empty-state"><strong>Belum ada pesanan masuk.</strong>Pesanan dari halaman Menu pelanggan akan muncul di sini.</div>';
+    $('#adminOrders').innerHTML = orders.length ? orders.map(order => `<article class="order-admin-card"><div><strong>${esc(order.id)} · Meja ${esc(order.table || '-')}</strong>${order.sessionCode ? `<span class="order-session-code">QR ${esc(order.sessionCode.slice(0, 8).toUpperCase())}</span>` : ''}<small>${formatDateLong(order.ts)} pukul ${formatTime(order.ts)}${order.sample ? ' · data contoh' : ' · pesanan pelanggan'}</small><p>${order.items.map(item => `${esc(item.name)} × ${item.qty}`).join('<br>')}</p>${order.note ? `<div class="order-note"><b>Catatan:</b> ${esc(order.note)}</div>` : ''}</div><div class="order-admin-side"><b>${rupiah(order.total)}</b><span class="status ${order.status === 'Baru' ? 'pending' : order.status === 'Diproses' ? 'processing' : ''}">${esc(order.status)}</span>${order.status !== 'Selesai' ? `<button class="order-action-btn" data-advance-order="${esc(order.id)}">${nextLabel[order.status]} →</button>` : ''}</div></article>`).join('') : '<div class="empty-state"><strong>Belum ada pesanan masuk.</strong>Pesanan dari halaman Menu pelanggan akan muncul di sini.</div>';
   }
 
   function renderAdmin() {
@@ -1144,7 +1191,8 @@
       if (event.target.id === 'salesYear') { salesYear = Number(event.target.value); renderSales(); }
       if (event.target.id === 'salesMonth') { salesMonth = Number(event.target.value); renderSales(); }
     });
-     $('#adminView').addEventListener('click', event => {
+    $('#adminView').addEventListener('click', event => {
+      if (event.target.closest('[data-pos-session-qr]')) { openCashierSessionQr(); return; }
       const category = event.target.closest('[data-pos-category]');
       if (category) { cashierCategory = category.dataset.posCategory; renderCashier(); return; }
       const add = event.target.closest('[data-pos-add]');
@@ -1276,7 +1324,7 @@
       if (menuResult.error || salesResult.error || orderResult.error) throw menuResult.error || salesResult.error || orderResult.error;
       state.menu = (menuResult.data || []).map(mapDbMenu);
        state.transactions = (salesResult.data || []).map(row => ({ id: row.sale_code, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, discount: row.discount_amount || 0, tax: row.tax, total: row.total, payment: row.payment_method, channel: row.channel, status: row.status, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
-       state.orders = (orderResult.data || []).map(row => ({ id: row.order_code, table: row.table_number, note: row.customer_note || '', ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
+    state.orders = (orderResult.data || []).map(row => ({ id: row.order_code, table: row.table_number, note: row.customer_note || '', sessionCode: row.session_code || '', ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
       state.sample = false;
       persist();
       renderAdmin();
@@ -1293,7 +1341,7 @@
     const { data, error } = await supabase.from('orders').select('*,order_items(*)').order('created_at', { ascending: false }).limit(200);
     if (error) return;
      const previousIds = knownOrderIds;
-    state.orders = (data || []).map(row => ({ id: row.order_code, table: row.table_number, note: row.customer_note || '', ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
+    state.orders = (data || []).map(row => ({ id: row.order_code, table: row.table_number, note: row.customer_note || '', sessionCode: row.session_code || '', ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
      knownOrderIds = new Set(state.orders.map(order => order.remoteId || order.id));
      if (previousIds.size && state.orders.some(order => order.status === 'Baru' && !previousIds.has(order.remoteId || order.id))) { playOrderSound(); toast('Pesanan baru masuk.'); }
     persist(); renderAdmin();
@@ -1302,6 +1350,7 @@
   function init() {
     state = loadState();
     const qrTable = new URLSearchParams(window.location.search).get('meja');
+    cashierSessionCode = new URLSearchParams(window.location.search).get('sesi') || '';
     const validQrTable = qrTable && /^[A-Za-z0-9-]{1,8}$/.test(qrTable.trim()) ? qrTable.trim() : '';
     if (validQrTable) state.table = validQrTable;
     try { heldBills = JSON.parse(localStorage.getItem('barmanta_held_bills') || '[]'); } catch (_) { heldBills = []; }

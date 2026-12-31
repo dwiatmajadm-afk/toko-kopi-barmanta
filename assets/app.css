@@ -489,6 +489,7 @@ body[data-view="admin"] .announcement { display: none; }
 .order-admin-card small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
 .order-admin-card p { margin: 10px 0 0; color: var(--ink-soft); font-size: 10px; line-height: 1.6; }
 .order-note { margin-top: 10px; padding: 9px 11px; border-left: 3px solid var(--amber); border-radius: 5px; background: #fbf5e9; color: var(--ink-soft); font-size: 10px; line-height: 1.5; }
+.order-session-code { display: inline-block; margin: 5px 6px 0 0; padding: 3px 7px; border-radius: 99px; background: #eaf1e8; color: var(--forest); font-size: 9px; font-weight: 800; letter-spacing: .08em; }
 .order-admin-side { text-align: right; display: flex; flex-direction: column; align-items: end; gap: 8px; }
 .order-admin-side b { color: var(--forest); font-size: 11px; }
 .empty-state { padding: 50px 20px; text-align: center; color: var(--muted); font-size: 11px; border: 1px dashed var(--line); border-radius: 12px; background: var(--white); }
@@ -503,6 +504,13 @@ body[data-view="admin"] .announcement { display: none; }
 .held-bill-list > button span { display: grid; gap: 4px; }.held-bill-list small { color: var(--muted); font-size: 10px; }.held-bill-list b { white-space: nowrap; font-size: 11px; }
 .held-delete { margin-top: 14px; padding: 8px 0; border: 0; background: transparent; color: #a65e56; cursor: pointer; font-size: 10px; font-weight: 700; }
 .receipt-preview { padding: 14px; border-radius: 8px; background: white; color: #241a12; font: 12px/1.4 Arial,sans-serif; }
+.cashier-qr-dialog { width: min(430px, calc(100% - 30px)); text-align: center; }
+.cashier-qr-dialog h2 { margin: 4px 0 8px; font-family: var(--serif); font-size: 25px; }
+.cashier-qr-table { color: var(--ink-soft); font-size: 11px; }.cashier-qr-table code { color: var(--forest); font-weight: 800; letter-spacing: .12em; }
+.cashier-session-qr { display: block; width: min(280px, 78vw); aspect-ratio: 1; margin: 16px auto; padding: 10px; border-radius: 10px; background: white; }
+.cashier-qr-url { display: grid; gap: 5px; text-align: left; color: var(--ink-soft); font-size: 10px; font-weight: 700; }
+.cashier-qr-url input { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--muted); font-size: 9px; }
+.cashier-qr-expiry { display: block; margin-top: 12px; color: var(--muted); font-size: 10px; }
 .receipt-preview h1 { margin: 0; text-align: center; font-size: 19px; }.receipt-preview > p { margin: 4px 0 16px; text-align: center; font-size: 10px; }.receipt-preview .row { display: flex; justify-content: space-between; gap: 9px; padding: 7px 0; border-bottom: 1px dashed #bbb; }.receipt-preview .total { margin-top: 8px; border-top: 1px solid #333; padding-top: 9px; font-size: 15px; font-weight: 700; }.receipt-preview .foot { margin-top: 15px; }
 .admin-dialog::backdrop, .photo-dialog::backdrop { background: rgba(7,24,17,.7); backdrop-filter: blur(5px); }
 .admin-dialog h2 { margin: 0 0 5px; font: 600 30px/1.1 var(--serif); letter-spacing: -.035em; }
