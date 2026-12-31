@@ -9,6 +9,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebChromeClient;
 import android.webkit.DownloadListener;
+import android.media.AudioManager;
+import android.content.Context;
 
 public class MainActivity extends Activity {
   private static final String ADMIN_URL = "https://dwiatmajadm-afk.github.io/toko-kopi-barmanta/admin.html";
@@ -22,6 +24,9 @@ public class MainActivity extends Activity {
     settings.setJavaScriptEnabled(true);
     settings.setDomStorageEnabled(true);
     settings.setBuiltInZoomControls(false);
+    settings.setUseWideViewPort(true);
+    settings.setLoadWithOverviewMode(true);
+    settings.setTextZoom(100);
     settings.setAllowFileAccess(false);
     settings.setDatabaseEnabled(true);
     web.loadUrl(ADMIN_URL);
@@ -30,6 +35,7 @@ public class MainActivity extends Activity {
         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
       }
     });
+    setVolumeControlStream(AudioManager.STREAM_MUSIC);
     setContentView(web);
   }
 }
