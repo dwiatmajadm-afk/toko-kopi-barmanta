@@ -595,8 +595,9 @@
         <div class="pos-products">${visible.length ? visible.map(item => `<button class="pos-product" data-pos-add="${esc(item.id)}">${item.image ? `<img src="${esc(item.image)}" alt="" loading="lazy">` : `<span class="pos-art tone-${esc(item.tone)}"><i>${esc(item.name.charAt(0))}</i></span>`}<span class="pos-product-name">${esc(item.name)}</span><b>${rupiah(item.price)}</b>${cashierCart[item.id] ? `<em>${cashierCart[item.id]}</em>` : ''}</button>`).join('') : '<div class="pos-no-products">Menu tidak ditemukan.</div>'}</div>
       </section>
       <aside class="pos-bill" aria-label="Tagihan">
-        <div class="pos-bill-top"><span class="pos-bill-icon">▤</span><strong>Tagihan baru</strong><button data-pos-held class="pos-held-link">Tagihan tersimpan ${heldBills.length ? `(${heldBills.length})` : ''}</button></div>
-         <label class="pos-order-type">Jenis pesanan<select id="posOrderType"><option ${cashierOrderType === 'Makan di tempat' ? 'selected' : ''}>Makan di tempat</option><option ${cashierOrderType === 'Bawa pulang' ? 'selected' : ''}>Bawa pulang</option></select></label>
+      <div class="pos-bill-top"><span class="pos-bill-icon">▤</span><strong>Tagihan baru</strong><button data-pos-held class="pos-held-link">Tagihan tersimpan ${heldBills.length ? `(${heldBills.length})` : ''}</button></div>
+          <label class="pos-customer-name">Nama customer<input id="posCustomerInline" type="text" maxlength="40" value="${esc(cashierCustomer)}" placeholder="Nama pelanggan, opsional"></label>
+          <label class="pos-order-type">Jenis pesanan<select id="posOrderType"><option ${cashierOrderType === 'Makan di tempat' ? 'selected' : ''}>Makan di tempat</option><option ${cashierOrderType === 'Bawa pulang' ? 'selected' : ''}>Bawa pulang</option></select></label>
          <label class="pos-table">Nomor meja<input id="posTable" type="text" inputmode="numeric" maxlength="8" value="${esc(cashierTable)}" placeholder="Contoh: 04" ${cashierOrderType === 'Bawa pulang' ? 'disabled' : ''}></label>
         <div class="pos-lines">${cart.items.length ? cart.items.map(item => `<div class="pos-line"><div><strong>${esc(item.name)}</strong><small>${item.qty} × ${rupiah(item.price)}</small></div><b>${rupiah(item.qty * item.price)}</b><div class="pos-qty"><button data-pos-qty="${esc(item.id)}" data-delta="-1" aria-label="Kurangi ${esc(item.name)}">−</button><span>${item.qty}</span><button data-pos-qty="${esc(item.id)}" data-delta="1" aria-label="Tambah ${esc(item.name)}">+</button></div></div>`).join('') : '<div class="pos-empty"><span>☕</span><strong>Belum ada menu</strong><small>Pilih menu untuk mulai membuat tagihan.</small></div>'}</div>
          <label class="pos-discount">Diskon<select id="posDiscount"><option value="0" ${Number(cashierDiscount) === 0 ? 'selected' : ''}>Tanpa diskon</option><option value="10" ${Number(cashierDiscount) === 10 ? 'selected' : ''}>10%</option><option value="15" ${Number(cashierDiscount) === 15 ? 'selected' : ''}>15%</option><option value="20" ${Number(cashierDiscount) === 20 ? 'selected' : ''}>20%</option></select></label>
@@ -709,6 +710,9 @@
   async function chargeCashier() {
     const cart = cashierCartDetails();
     if (!cart.items.length) return;
+    const orderType = cashierOrderType;
+    const table = cashierTable;
+    const customer = cashierCustomer;
     const discountPercent = Number(cashierDiscount) || 0;
     const dialog = ensureAppDialog('paymentDialog');
     dialog.className = 'admin-dialog';
@@ -729,13 +733,32 @@
         const { data, error } = await supabase.rpc('create_staff_sale', { p_items: cart.items.map(item => ({ menu_id: item.id, quantity: item.qty })), p_payment_method: method, p_discount_percent: discountPercent });
         if (error) throw error;
         const { data: row } = await supabase.from('sales').select('*,sale_items(*)').eq('id', data.id).single();
-        if (row) state.transactions.unshift({ id: row.sale_code, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, discount: row.discount_amount || 0, tax: row.tax, total: row.total, payment: row.payment_method, channel: 'Kasir', status: row.status, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) });
-        cashierCart = {}; cashierCustomer = ''; cashierDiscount = 0; cashierTable = ''; persist(); renderCashier(); toast(`Pembayaran ${data.sale_code} tersimpan · ${rupiah(data.total)}.`); return;
+        if (row) state.transactions.unshift({ id: row.sale_code, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, discount: row.discount_amount || 0, tax: row.tax, total: row.total, payment: row.payment_method, channel: 'Kasir', status: row.status, orderType, table, customerName: customer, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) });
+        const orderCode = `BM-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
+        let orderWarning = '';
+        try {
+          const synced = await syncCashierOrder(row || data, orderCode, table, customer, orderType);
+          if (!synced.ok) orderWarning = synced.error || 'Pesanan belum dapat disimpan.';
+        } catch (syncError) { orderWarning = syncError.message || 'Pesanan belum dapat disimpan.'; }
+        cashierCart = {}; cashierCustomer = ''; cashierDiscount = 0; cashierTable = ''; persist(); renderCashier();
+        if (!orderWarning) await refreshRemoteOrders();
+        toast(orderWarning ? `Pembayaran ${data.sale_code} tersimpan, tetapi pesanan belum masuk daftar: ${orderWarning}` : `Pembayaran ${data.sale_code} tersimpan · ${rupiah(data.total)}.`); return;
       } catch (error) { if (button) button.disabled = false; toast(`Pembayaran gagal disimpan: ${error.message}`); return; }
     }
     state.saleSeq = (state.saleSeq || 2600) + 1;
-    state.transactions.unshift({ id: `BM-${state.saleSeq}`, ts: Date.now(), subtotal: cart.subtotal, discount: cart.discount, tax: cart.tax, total: cart.total, payment: method, channel: 'Kasir', status: 'Selesai', items: cart.items.map(item => ({ ...item })), sample: false });
+    const saleId = `BM-${state.saleSeq}`;
+    state.orders.unshift({ id: `BM-${Date.now().toString(36).toUpperCase()}`, seq: 0, table: table || '-', customerName: customer || 'Pelanggan kasir', note: orderType, payment: method, orderType, ts: Date.now(), subtotal: cart.subtotal, discount: cart.discount, tax: cart.tax, total: cart.total, status: 'Selesai', sample: false, items: cart.items.map(item => ({ ...item })) });
+    state.transactions.unshift({ id: saleId, ts: Date.now(), subtotal: cart.subtotal, discount: cart.discount, tax: cart.tax, total: cart.total, payment: method, channel: 'Kasir', status: 'Selesai', orderType, table, customerName: customer, items: cart.items.map(item => ({ ...item })), sample: false });
     cashierCart = {}; cashierCustomer = ''; cashierDiscount = 0; cashierTable = ''; persist(); renderCashier(); toast(`Pembayaran tersimpan · ${rupiah(cart.total)}.`);
+  }
+
+  async function syncCashierOrder(saleRow, orderCode, table, customer, orderType) {
+    if (!supabase || !remoteReady) return { ok: false, error: 'Koneksi Supabase belum siap.' };
+    if (!saleRow?.id) return { ok: false, error: 'ID transaksi kasir tidak tersedia.' };
+    const note = [customer ? `Nama: ${customer}` : '', orderType].filter(Boolean).join(' · ');
+    const { data, error } = await supabase.rpc('create_cashier_order', { p_sale_id: saleRow.id, p_order_code: orderCode, p_table_number: table || '-', p_customer_note: note });
+    if (error) return { ok: false, error: error.message || 'Fungsi pesanan kasir belum tersedia.' };
+    return { ok: true, data };
   }
 
   function salesIn(transactions) {
@@ -1103,7 +1126,7 @@
   }
 
   async function recordSaleFromOrder(order) {
-    const { error } = await supabase.rpc('record_order_sale', { p_order_id: order.remoteId, p_payment_method: 'Tunai' });
+      const { error } = await supabase.rpc('record_order_sale', { p_order_id: order.remoteId, p_payment_method: 'Tunai' });
     if (error && /could not find the function|schema cache/i.test(error.message || '')) {
       const fallback = await supabase.rpc('create_staff_sale', { p_items: order.items.map(item => ({ menu_id: item.id, quantity: item.qty })), p_payment_method: 'Tunai' });
       if (fallback.error) { toast(`Pesanan selesai, tetapi pencatatan penjualan gagal: ${fallback.error.message}`); return; }
@@ -1361,14 +1384,15 @@
       if (event.target.closest('[data-action="clear-sample"]')) clearSampleData();
        if (event.target.closest('[data-action="edit-target"]')) openTargetDialog();
     });
-    $('#adminView').addEventListener('input', event => {
+     $('#adminView').addEventListener('input', event => {
       if (event.target.id === 'posSearch') {
         const input = event.target; const start = input.selectionStart;
         cashierSearch = input.value; renderCashier();
         const next = $('#posSearch'); next?.focus(); next?.setSelectionRange(start, start);
       }
        if (event.target.id === 'posTable') cashierTable = event.target.value.trim().slice(0, 8);
-    });
+       if (event.target.id === 'posCustomerInline') cashierCustomer = event.target.value.slice(0, 40);
+     });
     $('#adminView').addEventListener('change', event => {
        if (event.target.id === 'posOrderType') { cashierOrderType = event.target.value; if (cashierOrderType === 'Bawa pulang') cashierTable = ''; renderCashier(); }
        if (event.target.id === 'posDiscount') { cashierDiscount = Number(event.target.value) || 0; renderCashier(); }

@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="id">
 <head>
   <meta charset="utf-8">
@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/app.css?v=20270106b">
+  <link rel="stylesheet" href="assets/app.css?v=20270106c">
   <title>Dashboard Admin | Kopi Barmanta</title>
 </head>
 <body data-app="admin" data-view="admin">
@@ -22,19 +22,19 @@
           <a class="brand brand-light" href="index.html" aria-label="Web pelanggan Kopi Barmanta"><span class="brand-emblem"><img src="assets/maps/barmanta-logo-crop.jpg" alt=""></span><span class="brand-type"><small>KOPI</small><strong>barmanta</strong></span></a>
           <div class="admin-workspace-label">Workspace kedai</div>
             <nav class="admin-menu" aria-label="Navigasi dashboard">
-             <button class="active" data-admin="cashier"><span>＋</span>Kasir</button>
-             <button data-admin="overview"><span>▦</span>Ringkasan</button>
-            <button data-admin="sales"><span>▤</span>Penjualan bulanan</button>
-            <button data-admin="products"><span>✦</span>Menu &amp; produk</button>
-            <button data-admin="orders"><span>⌁</span>Pesanan masuk<i id="navOrderCount">0</i></button>
+             <button class="active" data-admin="cashier"><span>ï¼‹</span>Kasir</button>
+             <button data-admin="overview"><span>â–¦</span>Ringkasan</button>
+            <button data-admin="sales"><span>â–¤</span>Penjualan bulanan</button>
+            <button data-admin="products"><span>âœ¦</span>Menu &amp; produk</button>
+            <button data-admin="orders"><span>âŒ</span>Pesanan masuk<i id="navOrderCount">0</i></button>
           </nav>
           <div class="admin-nav-bottom">
-            <button id="adminLogout"><span>⇥</span>Keluar</button>
-            <a href="index.html"><span>↗</span>Lihat web pelanggan</a>
+            <button id="adminLogout"><span>â‡¥</span>Keluar</button>
+            <a href="index.html"><span>â†—</span>Lihat web pelanggan</a>
           </div>
         </aside>
         <div class="admin-main">
-          <header class="admin-topbar"><div><p class="eyebrow admin-eyebrow">Dashboard admin</p><h1 id="adminTitle">Ringkasan kedai</h1></div><div class="admin-actions"><span class="data-pill" id="dataPill">Menghubungkan ke database…</span><button class="admin-primary" data-pos-session-qr>Buat QR Pesanan</button><button class="admin-primary" id="newSaleBtn">+ Catat penjualan</button></div></header>
+          <header class="admin-topbar"><div><p class="eyebrow admin-eyebrow">Dashboard admin</p><h1 id="adminTitle">Ringkasan kedai</h1></div><div class="admin-actions"><span class="data-pill" id="dataPill">Menghubungkan ke databaseâ€¦</span><button class="admin-primary" data-pos-session-qr>Buat QR Pesanan</button><button class="admin-primary" id="newSaleBtn">+ Catat penjualan</button></div></header>
           <div class="admin-content">
             <section class="admin-page" data-admin-page="overview" id="adminOverview"></section>
             <section class="admin-page" data-admin-page="cashier" id="adminCashier" hidden></section>
@@ -58,13 +58,13 @@
         <button class="button button-primary button-wide" id="adminLoginSubmit" type="submit">Masuk aman</button>
       </form>
       <p class="login-message" id="loginMessage" role="status" aria-live="polite"></p>
-      <a class="login-back" href="index.html">← Kembali ke web pelanggan</a>
+      <a class="login-back" href="index.html">â† Kembali ke web pelanggan</a>
     </div>
   </section>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
   <script src="assets/supabase-config.js?v=20261231i"></script>
-  <script src="assets/app.js?v=20270106b" defer></script>
+  <script src="assets/app.js?v=20270106c" defer></script>
 </body>
 </html>

@@ -535,7 +535,7 @@ body[data-view="admin"] .announcement { display: none; }
 .order-note { margin-top: 10px; padding: 9px 11px; border-left: 3px solid var(--amber); border-radius: 5px; background: #fbf5e9; color: var(--ink-soft); font-size: 10px; line-height: 1.5; }
 .order-session-code { display: inline-block; margin: 5px 6px 0 0; padding: 3px 7px; border-radius: 99px; background: #eaf1e8; color: var(--forest); font-size: 9px; font-weight: 800; letter-spacing: .08em; }
 .order-admin-side { text-align: right; display: flex; flex-direction: column; align-items: end; gap: 8px; }
-.order-admin-side b { color: var(--forest); font-size: 11px; }
+.order-admin-side > b { padding: 5px 8px; border-radius: 5px; background: #edf3e8; color: var(--forest-deep); font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
 .empty-state { padding: 50px 20px; text-align: center; color: var(--muted); font-size: 11px; border: 1px dashed var(--line); border-radius: 12px; background: var(--white); }
 .empty-state strong { display: block; margin-bottom: 5px; color: var(--forest-deep); font: 600 22px var(--serif); }
 .admin-note { display: flex; gap: 8px; margin: 12px 0 0; padding: 10px 12px; border-radius: 7px; background: #eaf0e4; color: #667a68; font-size: 9px; line-height: 1.55; }
@@ -602,7 +602,7 @@ body[data-view="admin"] .announcement { display: none; }
 .pos-art { position: relative; color: rgba(64,38,21,.3); font: 700 70px var(--serif); }
 .pos-art i { font-style: normal; }
 .pos-product-name { display: block; min-height: 31px; margin-top: 8px; font-size: 11px; font-weight: 700; line-height: 1.25; }
-.pos-product > b { display: block; margin-top: 4px; color: #8a6548; font-size: 11px; }
+.pos-product > b { display: block; width: fit-content; margin-top: 7px; padding: 4px 7px; border-radius: 4px; background: #f4ece4; color: #69472f; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .pos-product > em { position: absolute; top: 13px; right: 13px; display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%; background: #8a6548; color: #fff; font-size: 10px; font-style: normal; font-weight: 800; }
 .pos-no-products { grid-column: 1 / -1; padding: 55px 15px; border: 1px dashed #d7dcd4; border-radius: 9px; color: #7a817d; text-align: center; font-size: 12px; }
 .pos-bill { display: flex; flex-direction: column; min-width: 0; padding: 24px 22px 21px; border-left: 1px solid #e0e3dc; background: #fff; }

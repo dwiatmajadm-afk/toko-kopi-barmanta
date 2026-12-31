@@ -226,6 +226,31 @@ begin
 end;
 $$;
 
+create or replace function public.create_cashier_order(p_sale_id uuid, p_order_code text, p_table_number text, p_customer_note text default '')
+returns jsonb language plpgsql security definer
+set search_path = public, auth
+as $$
+declare
+  v_sale public.sales%rowtype;
+  v_order_id uuid;
+begin
+  if not public.has_barmanta_role(array['cashier', 'admin', 'super_admin']) then raise exception 'Akun staf aktif diperlukan'; end if;
+  select * into v_sale from public.sales where id = p_sale_id for update;
+  if not found or v_sale.channel <> 'Kasir' then raise exception 'Transaksi kasir tidak ditemukan'; end if;
+  if v_sale.order_id is not null then
+    return jsonb_build_object('id', v_sale.order_id, 'order_code', (select order_code from public.orders where id = v_sale.order_id), 'status', 'Selesai');
+  end if;
+  if coalesce(p_order_code, '') !~ '^BM-[A-Z0-9-]{1,24}$' then raise exception 'Kode pesanan tidak valid'; end if;
+  insert into public.orders(order_code, table_number, status, subtotal, tax, total, payment_method, channel, customer_note)
+  values (p_order_code, left(coalesce(nullif(p_table_number, ''), '-'), 8), 'Selesai', v_sale.subtotal, v_sale.tax, v_sale.total, v_sale.payment_method, 'Kasir', left(coalesce(p_customer_note, ''), 160))
+  returning id into v_order_id;
+  insert into public.order_items(order_id, menu_id, item_name, unit_price, quantity)
+  select v_order_id, menu_id, item_name, unit_price, quantity from public.sale_items where sale_id = v_sale.id;
+  update public.sales set order_id = v_order_id where id = v_sale.id;
+  return jsonb_build_object('id', v_order_id, 'order_code', p_order_code, 'status', 'Selesai');
+end;
+$$;
+
 create or replace function public.record_order_sale(p_order_id uuid, p_payment_method text default 'Tunai')
 returns jsonb language plpgsql security definer
 set search_path = public, auth
@@ -282,6 +307,8 @@ revoke all on function public.create_table_order(text, jsonb, text, text) from p
 grant execute on function public.create_table_order(text, jsonb, text, text) to anon, authenticated;
 revoke all on function public.create_staff_sale(jsonb, text, integer) from public, anon;
 grant execute on function public.create_staff_sale(jsonb, text, integer) to authenticated;
+revoke all on function public.create_cashier_order(uuid, text, text, text) from public, anon;
+grant execute on function public.create_cashier_order(uuid, text, text, text) to authenticated;
 
 create index if not exists orders_created_at_idx on public.orders (created_at desc);
 create index if not exists orders_status_idx on public.orders (status, created_at desc);
