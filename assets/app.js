@@ -361,6 +361,19 @@
     renderCart();
   }
 
+  function createTableOrderRpc(table, items, note) {
+    const payload = { p_table_number: table, p_items: items, p_customer_note: note || '' };
+    return supabase.rpc('create_table_order', payload).then(result => {
+      const message = result.error?.message || '';
+      const functionMissing = result.error && /could not find the function|schema cache/i.test(message);
+      if (!functionMissing) return result;
+      // Older deployments still expose the two-argument RPC. Keep ordering live
+      // while the database schema is being refreshed; the note is only saved by
+      // the newer three-argument function.
+      return supabase.rpc('create_table_order', { p_table_number: table, p_items: items });
+    });
+  }
+
   function sendOrder() {
     const cart = cartDetails();
     if (!cart.count) { toast('Tambahkan menu ke keranjang dulu.'); return; }
@@ -369,7 +382,7 @@
     if (remoteReady && supabase) {
       const button = $('#sendOrder');
       button.disabled = true;
-      supabase.rpc('create_table_order', { p_table_number: table, p_items: cart.items.map(item => ({ menu_id: item.id, quantity: item.qty })), p_customer_note: state.customerNote || '' })
+      createTableOrderRpc(table, cart.items.map(item => ({ menu_id: item.id, quantity: item.qty })), state.customerNote || '')
         .then(({ data, error }) => {
           button.disabled = false;
           if (error) { toast(`Pesanan gagal dikirim: ${error.message}`); return; }
