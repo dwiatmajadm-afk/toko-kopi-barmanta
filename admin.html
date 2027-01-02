@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/phosphor.css"><link rel="stylesheet" href="assets/phosphor-fill.css"><link rel="stylesheet" href="assets/app.css?v=20270107d">
+  <link rel="stylesheet" href="assets/phosphor.css"><link rel="stylesheet" href="assets/phosphor-fill.css"><link rel="stylesheet" href="assets/app.css?v=20270107e">
   <title>Dashboard Admin | Kopi Barmanta</title>
 </head>
 <body data-app="admin" data-view="admin">
@@ -19,7 +19,7 @@
     <section class="view admin-view" id="adminView" data-view-section="admin">
       <div class="admin-shell">
         <aside class="admin-nav">
-          <a class="brand brand-light" href="index.html" aria-label="Web pelanggan Kopi Barmanta"><span class="brand-emblem"><img src="assets/maps/barmanta-logo-crop.jpg" alt=""></span><span class="brand-type"><small>KOPI</small><strong>barmanta</strong></span></a>
+          <a class="brand brand-light" href="index.html" aria-label="Web pelanggan Kopi Barmanta"><span class="brand-emblem"><img src="assets/maps/barmanta-logo-crop.jpg" alt=""></span><span class="brand-type"><small>Kopi Barmanta</small><strong>barmanta</strong></span></a>
           <div class="admin-workspace-label">Workspace kedai</div>
             <nav class="admin-menu" aria-label="Navigasi dashboard">
              <button class="active" data-admin="cashier"><span><i class="ph ph-plus" aria-hidden="true"></i></span>Kasir</button>
@@ -35,7 +35,7 @@
           </div>
         </aside>
         <div class="admin-main">
-          <header class="admin-topbar"><div><p class="eyebrow admin-eyebrow">Dashboard admin</p><h1 id="adminTitle">Ringkasan kedai</h1></div><div class="admin-actions"><span class="data-pill" id="dataPill">Menghubungkan ke database…</span><button class="admin-primary" data-pos-session-qr><i class="ph ph-qr-code" aria-hidden="true"></i> Buat QR Pesanan</button><button class="admin-primary" id="newSaleBtn"><i class="ph ph-plus" aria-hidden="true"></i> Catat penjualan</button></div></header>
+          <header class="admin-topbar"><h1 id="adminTitle">Ringkasan kedai</h1><div class="admin-actions"><span class="data-pill" id="dataPill">Menghubungkan ke database…</span><button class="admin-primary" data-pos-session-qr><i class="ph ph-qr-code" aria-hidden="true"></i> Buat QR Pesanan</button><button class="admin-primary" id="newSaleBtn"><i class="ph ph-plus" aria-hidden="true"></i> Catat penjualan</button></div></header>
           <div class="admin-content">
             <section class="admin-page" data-admin-page="overview" id="adminOverview"></section>
             <section class="admin-page" data-admin-page="cashier" id="adminCashier" hidden></section>
@@ -50,8 +50,7 @@
   </main>
   <section class="admin-login-screen" id="adminLoginScreen" hidden>
     <div class="admin-login-card">
-      <a class="brand" href="index.html"><span class="brand-emblem"><img src="assets/maps/barmanta-logo-crop.jpg" alt=""></span><span class="brand-type"><small>KOPI</small><strong>barmanta</strong></span></a>
-      <p class="eyebrow"><span class="sun-dot"></span> Area staf</p>
+      <a class="brand" href="index.html"><span class="brand-emblem"><img src="assets/maps/barmanta-logo-crop.jpg" alt=""></span><span class="brand-type"><small>Kopi Barmanta</small><strong>barmanta</strong></span></a>
       <h1 id="loginTitle">Masuk ke dashboard.</h1>
       <p id="loginDescription">Gunakan akun staf yang sudah didaftarkan di Supabase.</p>
       <form id="adminLoginForm">

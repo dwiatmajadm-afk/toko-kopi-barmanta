@@ -976,3 +976,54 @@ body[data-view="admin"] .announcement { display: none; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .scroll-reveal { opacity: 1; transform: none; }
 }
+
+/* Dashboard admin typography: small intentional scale, shared by every view. */
+body[data-app="admin"] {
+  --admin-text: 14px;
+  --admin-control: 13px;
+  --admin-label: 12px;
+  --admin-meta: 11px;
+  --admin-card-title: 17px;
+  --admin-page-title: clamp(28px, 2.4vw, 34px);
+  --admin-number: 26px;
+  font-size: var(--admin-text);
+}
+body[data-app="admin"] :is(p, span, strong, b, small, button, a, label, th, td, li, select, input, textarea) { font-size: max(11px, 1em); }
+body[data-app="admin"] :is(.admin-workspace-label, .data-pill, .admin-eyebrow, .kpi-top, .kpi small, .chart-legend, .admin-card-head p, .target-row, .monthly-stat span, .monthly-stat small, .status, .order-data-tag, .order-session-code, .order-refunded-label, .order-admin-card small, .order-info-cell > span, .order-items-panel > span, .order-note > span, .order-payment-choice > span, .order-payment-choice small, .product-admin-row small, .product-admin-row > b, .donut-center small, .donut-legend, .top-product-name small, .admin-note, .pos-kicker, .pos-clock, .pos-held-link, .pos-customer-name small, .pos-order-type, .pos-table, .pos-discount, .pos-clear, .pos-qty, .pos-line small, .pos-empty small, .pos-product > em) { font-size: var(--admin-meta); line-height: 1.4; }
+body[data-app="admin"] .donut-legend > div { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 7px; font-size: var(--admin-meta); line-height: 1.4; }
+body[data-app="admin"] .donut-legend > div > span[style] { grid-column: 2 / -1; margin-top: -5px; color: var(--muted) !important; }
+body[data-app="admin"] #adminView [style*="font-size:"] { font-size: var(--admin-meta) !important; line-height: 1.45; }
+body[data-app="admin"] :is(.admin-menu button, .admin-nav-bottom button, .admin-nav-bottom a) { font-size: var(--admin-control); line-height: 1.3; }
+body[data-app="admin"] .brand-type small { font-size: var(--admin-meta); line-height: 1.25; letter-spacing: .08em; }
+body[data-app="admin"] .admin-workspace-label { letter-spacing: .1em; }
+body[data-app="admin"] .admin-topbar h1 { font-size: var(--admin-page-title); line-height: 1.12; }
+body[data-app="admin"] :is(.admin-primary, .admin-secondary, .admin-select, .period-tabs button, .product-admin-row button, .order-action-btn, .order-refund-btn, .refund-confirm-btn, .dialog-actions button, .pos-held-link, .pos-bill-actions button, .pos-charge strong, .pos-clear, .held-delete, .toast) { font-size: var(--admin-control); line-height: 1.3; }
+body[data-app="admin"] :is(.admin-card h2, .admin-card h3) { font-size: var(--admin-card-title); line-height: 1.3; }
+body[data-app="admin"] .pos-heading h2 { font-size: 28px; line-height: 1.15; }
+body[data-app="admin"] :is(.admin-table, .admin-table td, .finance-lines > div, .finance-expenses > div, .order-items-panel li, .order-note p, .pos-customer-name, .pos-search input, .pos-customer-trigger, .pos-product-name, .pos-line strong, .pos-line > b, .pos-order-type select, .pos-table input, .pos-discount select, .pos-totals > div, .pos-empty strong, .form-field label, .form-field input, .form-field select, .form-field textarea, .admin-dialog > p, .cashier-qr-table, .cashier-qr-url, .cashier-qr-url input, .cashier-qr-expiry, .admin-login-card label, .admin-login-card input, .admin-login-card > p:not(.eyebrow):not(.login-message), .login-back, .login-message, .held-bill-list small, .held-bill-list b, .receipt-preview) { font-size: var(--admin-label); line-height: 1.45; }
+body[data-app="admin"] .admin-table th { font-size: var(--admin-meta); line-height: 1.35; }
+body[data-app="admin"] :is(.kpi strong, .monthly-stat strong) { font-size: var(--admin-number); line-height: 1.15; }
+body[data-app="admin"] :is(.finance-net strong, .pos-totals .pos-grand strong) { font-size: 22px; }
+body[data-app="admin"] :is(.top-product-name strong, .top-product > b, .product-admin-row strong, .order-admin-card strong, .order-info-cell strong, .order-payment-choice strong, .pos-product > b, .pos-totals b, .pos-charge b) { font-size: var(--admin-control); line-height: 1.35; }
+body[data-app="admin"] .top-product-name strong { display: block; }
+body[data-app="admin"] .order-admin-head > strong { font-size: 16px; }
+body[data-app="admin"] .order-admin-side > b { font-size: 18px; }
+body[data-app="admin"] .admin-dialog h2 { font-size: 30px; line-height: 1.15; }
+body[data-app="admin"] .admin-login-card h1 { font-size: clamp(34px, 5vw, 42px); line-height: 1.08; }
+body[data-app="admin"] .customer-order-dialog h2,
+body[data-app="admin"] .refund-order-dialog h2,
+body[data-app="admin"] .cashier-qr-dialog h2 { font-size: 26px; line-height: 1.2; }
+body[data-app="admin"] .sales-svg text { font-size: 11px; }
+body[data-app="admin"] .admin-topbar > div > .eyebrow { display: none; }
+
+@media (max-width: 760px) {
+  body[data-app="admin"] .admin-menu { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); overflow: visible; gap: 6px; padding-bottom: 10px; }
+  body[data-app="admin"] .admin-menu button { justify-content: center; width: 100%; min-height: 40px; padding: 7px 5px; white-space: normal; text-align: center; }
+  body[data-app="admin"] .admin-menu button > span { flex: 0 0 auto; }
+  body[data-app="admin"] .admin-menu button #navOrderCount { margin-left: 4px; }
+  body[data-app="admin"] .admin-nav-bottom { padding-top: 9px; }
+  body[data-app="admin"] .admin-topbar h1 { font-size: 28px; }
+  body[data-app="admin"] .pos-heading h2 { font-size: 26px; }
+  body[data-app="admin"] :is(.admin-card h2, .admin-card h3) { font-size: 16px; }
+  body[data-app="admin"] .kpi strong { font-size: 22px; }
+}
