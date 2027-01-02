@@ -34,6 +34,7 @@ create table if not exists public.menu_items (
   name text not null,
   description text not null default '',
   price integer not null check (price >= 0),
+  cost integer not null default 0 check (cost >= 0),
   category text not null,
   tone text not null default 'cream',
   tag text not null default '',
@@ -43,6 +44,16 @@ create table if not exists public.menu_items (
   sort_order integer not null default 0,
   updated_at timestamptz not null default now()
 );
+alter table public.menu_items add column if not exists cost integer not null default 0 check (cost >= 0);
+
+create or replace function public.get_staff_menu()
+returns setof public.menu_items
+language sql stable security definer set search_path = public, auth
+as $$
+  select * from public.menu_items
+  where public.is_barmanta_staff()
+  order by sort_order;
+$$;
 
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
@@ -70,9 +81,11 @@ create table if not exists public.order_items (
   menu_id text references public.menu_items(id) on delete set null,
   item_name text not null,
   unit_price integer not null check (unit_price >= 0),
+  cost integer not null default 0 check (cost >= 0),
   quantity integer not null check (quantity between 1 and 999),
   created_at timestamptz not null default now()
 );
+alter table public.order_items add column if not exists cost integer not null default 0 check (cost >= 0);
 create table if not exists public.sales (
   id uuid primary key default gen_random_uuid(),
   sale_code text not null unique,
@@ -96,9 +109,11 @@ create table if not exists public.sale_items (
   menu_id text references public.menu_items(id) on delete set null,
   item_name text not null,
   unit_price integer not null check (unit_price >= 0),
+  cost integer not null default 0 check (cost >= 0),
   quantity integer not null check (quantity between 1 and 999),
   created_at timestamptz not null default now()
 );
+alter table public.sale_items add column if not exists cost integer not null default 0 check (cost >= 0);
 
 create table if not exists public.store_settings (
   key text primary key,
@@ -139,8 +154,8 @@ begin
   returning id into v_order_id;
   for v_item in select value from jsonb_array_elements(p_items) loop
     select * into v_menu from public.menu_items where id = v_item->>'menu_id' and available = true;
-    insert into public.order_items(order_id, menu_id, item_name, unit_price, quantity)
-    values (v_order_id, v_menu.id, v_menu.name, v_menu.price, (v_item->>'quantity')::integer);
+    insert into public.order_items(order_id, menu_id, item_name, unit_price, cost, quantity)
+    values (v_order_id, v_menu.id, v_menu.name, v_menu.price, v_menu.cost, (v_item->>'quantity')::integer);
   end loop;
   return jsonb_build_object('id', v_order_id, 'order_code', v_order_code, 'table_number', p_table_number, 'subtotal', v_subtotal, 'tax', v_tax, 'total', v_total, 'status', 'Baru');
 end;
@@ -178,8 +193,8 @@ begin
   returning id into v_order_id;
   for v_item in select value from jsonb_array_elements(p_items) loop
     select * into v_menu from public.menu_items where id = v_item->>'menu_id' and available = true;
-    insert into public.order_items(order_id, menu_id, item_name, unit_price, quantity)
-    values (v_order_id, v_menu.id, v_menu.name, v_menu.price, (v_item->>'quantity')::integer);
+    insert into public.order_items(order_id, menu_id, item_name, unit_price, cost, quantity)
+    values (v_order_id, v_menu.id, v_menu.name, v_menu.price, v_menu.cost, (v_item->>'quantity')::integer);
   end loop;
   return jsonb_build_object('id', v_order_id, 'order_code', v_order_code, 'table_number', p_table_number, 'session_code', coalesce(p_session_code, ''), 'subtotal', v_subtotal, 'tax', v_tax, 'total', v_total, 'status', 'Baru');
 end;
@@ -219,8 +234,8 @@ begin
   returning id into v_sale_id;
   for v_item in select value from jsonb_array_elements(p_items) loop
     select * into v_menu from public.menu_items where id = v_item->>'menu_id';
-    insert into public.sale_items(sale_id, menu_id, item_name, unit_price, quantity)
-    values (v_sale_id, v_menu.id, v_menu.name, v_menu.price, (v_item->>'quantity')::integer);
+    insert into public.sale_items(sale_id, menu_id, item_name, unit_price, cost, quantity)
+    values (v_sale_id, v_menu.id, v_menu.name, v_menu.price, v_menu.cost, (v_item->>'quantity')::integer);
   end loop;
   return jsonb_build_object('id', v_sale_id, 'sale_code', v_sale_code, 'subtotal', v_subtotal, 'tax', v_tax, 'total', v_total, 'status', 'Selesai');
 end;
@@ -244,8 +259,8 @@ begin
   insert into public.orders(order_code, table_number, status, subtotal, tax, total, payment_method, channel, customer_note)
   values (p_order_code, left(coalesce(nullif(p_table_number, ''), '-'), 8), 'Selesai', v_sale.subtotal, v_sale.tax, v_sale.total, v_sale.payment_method, 'Kasir', left(coalesce(p_customer_note, ''), 160))
   returning id into v_order_id;
-  insert into public.order_items(order_id, menu_id, item_name, unit_price, quantity)
-  select v_order_id, menu_id, item_name, unit_price, quantity from public.sale_items where sale_id = v_sale.id;
+  insert into public.order_items(order_id, menu_id, item_name, unit_price, cost, quantity)
+  select v_order_id, menu_id, item_name, unit_price, cost, quantity from public.sale_items where sale_id = v_sale.id;
   update public.sales set order_id = v_order_id where id = v_sale.id;
   return jsonb_build_object('id', v_order_id, 'order_code', p_order_code, 'status', 'Selesai');
 end;
@@ -270,8 +285,8 @@ begin
   insert into public.sales(sale_code, order_id, subtotal, discount_amount, tax, total, payment_method, channel, status, created_by)
   values (v_sale_code, p_order_id, v_order.subtotal, 0, v_order.tax, v_order.total, coalesce(nullif(p_payment_method, ''), 'Tunai'), coalesce(v_order.channel, 'QR Meja'), 'Selesai', auth.uid())
   returning * into v_sale;
-  insert into public.sale_items(sale_id, menu_id, item_name, unit_price, quantity)
-  select v_sale.id, menu_id, item_name, unit_price, quantity from public.order_items where order_id = p_order_id;
+  insert into public.sale_items(sale_id, menu_id, item_name, unit_price, cost, quantity)
+  select v_sale.id, menu_id, item_name, unit_price, cost, quantity from public.order_items where order_id = p_order_id;
   return jsonb_build_object('sale_code', v_sale.sale_code, 'status', v_sale.status);
 end;
 $$;
@@ -376,40 +391,91 @@ insert into public.store_settings(key, value)
 values ('monthly_target', '{"amount":12000000}'::jsonb)
 on conflict (key) do nothing;
 
+-- Daftar menu pada foto tidak lagi memakai seluruh item lama. Nonaktifkan item
+-- lama agar pesanan pelanggan tidak bisa memilih menu yang sudah tidak ada;
+-- riwayat penjualan tetap tersimpan.
+update public.menu_items set available = false, updated_at = now()
+where id in ('matcha-berry', 'choco-berry', 'berry-milk', 'extra-espresso');
+
 insert into public.menu_items(id, name, description, price, category, tone, tag, featured, available, sort_order)
 values
- ('spanish','Spanish','Es kopi dengan karakter susu yang lembut.',20000,'Ice Coffee','brown','Favorit',true,true,1),
- ('butterscotch','Butterscotch','Es kopi dengan sentuhan butterscotch yang manis.',20000,'Ice Coffee','gold','',true,true,2),
- ('caramel','Caramel','Es kopi dengan aroma karamel yang khas.',20000,'Ice Coffee','orange','',false,true,3),
- ('palm-sugar','Palm Sugar','Es kopi dengan gula aren.',20000,'Ice Coffee','night','',false,true,4),
- ('dirty-matcha','Dirty Matcha','Perpaduan matcha dan espresso.',20000,'Ice Coffee','green','',true,true,5),
- ('orange-coffee','Orange Coffee','Kopi dengan rasa segar buah jeruk.',20000,'Ice Coffee','orange','',false,true,6),
- ('black-coffee','Black Coffee','Kopi hitam pekat dan bersih.',18000,'Classic Coffee','night','',false,true,7),
- ('cafe-latte','Cafe Latte','Espresso dengan susu steamed yang lembut.',18000,'Classic Coffee','cream','',false,true,8),
- ('cappuccino','Cappuccino','Espresso, susu, dan busa susu.',18000,'Classic Coffee','cream','',false,true,9),
- ('matcha-berry','Matcha Berry','Matcha lembut bertemu rasa berry.',23000,'Non Coffee','green','',false,true,10),
- ('choco-berry','Choco Berry','Cokelat dan berry dalam satu gelas.',23000,'Non Coffee','pink','',false,true,11),
- ('matcha-latte','Matcha Latte','Minuman matcha creamy untuk teman santai.',20000,'Non Coffee','green','Favorit',true,true,12),
- ('creamy-choco','Creamy Choco','Cokelat pekat dengan tekstur lembut.',20000,'Non Coffee','brown','',false,true,13),
- ('berry-milk','Berry Milk','Susu segar dengan rasa berry.',15000,'Non Coffee','pink','',false,true,14),
- ('melon-milk','Melon Milk','Susu segar dengan aroma melon.',15000,'Non Coffee','mint','',false,true,15),
- ('caramel-milk','Caramel Milk','Susu segar dengan manisnya karamel.',15000,'Non Coffee','gold','',false,true,16),
- ('extra-espresso','Extra Espresso','Tambahan satu shot espresso.',3000,'Tambahan','night','Add on',false,true,17),
- ('sea-salt-cream','Sea Salt Cream','Tambahan krim asin manis.',3000,'Tambahan','cream','Add on',false,true,18),
- ('oat-milk','Oat Milk','Ganti susu dengan oat milk.',5000,'Tambahan','mint','Add on',false,true,19)
+  ('black-coffee','Black Coffee','Classic Coffee Kopi Barmanta.',18000,'Classic Coffee','brown','',false,true,1),
+  ('cafe-latte','Cafe Latte','Classic Coffee Kopi Barmanta.',18000,'Classic Coffee','gold','',false,true,2),
+  ('cappuccino','Cappucino','Classic Coffee Kopi Barmanta.',18000,'Classic Coffee','green','',false,true,3),
+  ('mocha','Mocha','Classic Coffee Kopi Barmanta.',18000,'Classic Coffee','cream','',false,true,4),
+  ('butterscotch','Butterscotch','Flavour Coffee Kopi Barmanta.',20000,'Flavour Coffee','orange','',true,true,5),
+  ('banana-coffee','Banana','Flavour Coffee Kopi Barmanta.',20000,'Flavour Coffee','mint','',false,true,6),
+  ('caramel','Caramel','Flavour Coffee Kopi Barmanta.',20000,'Flavour Coffee','night','',false,true,7),
+  ('dirty-matcha','Dirty Matcha','Flavour Coffee Kopi Barmanta.',20000,'Flavour Coffee','pink','',false,true,8),
+  ('palm-sugar','Palm Sugar','Flavour Coffee Kopi Barmanta.',20000,'Flavour Coffee','brown','',false,true,9),
+  ('pandan','Pandan','Flavour Coffee Kopi Barmanta.',20000,'Flavour Coffee','gold','',false,true,10),
+  ('spanish','Spanish','Flavour Coffee Kopi Barmanta.',20000,'Flavour Coffee','green','',true,true,11),
+  ('vanilla','Vanilla','Flavour Coffee Kopi Barmanta.',20000,'Flavour Coffee','cream','',false,true,12),
+  ('mayun','Mayun','Flavour Coffee Kopi Barmanta.',20000,'Flavour Coffee','orange','',false,true,13),
+  ('creamy-choco','Creamy Choco','Choco Series Kopi Barmanta.',20000,'Choco Series','mint','',false,true,14),
+  ('strawberry-choco','Strawberry Choco','Choco Series Kopi Barmanta.',23000,'Choco Series','night','',false,true,15),
+  ('banana-choco','Banana Choco','Choco Series Kopi Barmanta.',20000,'Choco Series','pink','',false,true,16),
+  ('apple-tea','Apple Tea','Tea Series Kopi Barmanta.',15000,'Tea Series','brown','',false,true,17),
+  ('lemon-tea','Lemon Tea','Tea Series Kopi Barmanta.',15000,'Tea Series','gold','',false,true,18),
+  ('lychee-tea','Lychee Tea','Tea Series Kopi Barmanta.',15000,'Tea Series','green','',false,true,19),
+  ('milk-tea','Milk Tea','Tea Series Kopi Barmanta.',15000,'Tea Series','cream','',false,true,20),
+  ('banana-milk','Banana','Milk Series Kopi Barmanta.',15000,'Milk Series','orange','',false,true,21),
+  ('caramel-milk','Caramel','Milk Series Kopi Barmanta.',15000,'Milk Series','mint','',false,true,22),
+  ('melon-milk','Melon','Milk Series Kopi Barmanta.',15000,'Milk Series','night','',false,true,23),
+  ('strawberry-milk','Strawberry','Milk Series Kopi Barmanta.',15000,'Milk Series','pink','',false,true,24),
+  ('matcha-latte','Matcha Latte','Matcha Series Kopi Barmanta.',20000,'Matcha Series','brown','',true,true,25),
+  ('strawberry-matcha','Strawberry Matcha','Matcha Series Kopi Barmanta.',23000,'Matcha Series','gold','',false,true,26),
+  ('banana-matcha','Banana Matcha','Matcha Series Kopi Barmanta.',20000,'Matcha Series','green','',false,true,27),
+  ('nata-melon','Nata de coco Melon','Refreshing Series Kopi Barmanta.',15000,'Refreshing Series','cream','',false,true,28),
+  ('nata-orange','Nata de coco Orange','Refreshing Series Kopi Barmanta.',15000,'Refreshing Series','orange','',false,true,29),
+  ('orange-squash','Orange Squash','Refreshing Series Kopi Barmanta.',15000,'Refreshing Series','mint','',false,true,30),
+  ('lemon-squash','Lemon Squash','Refreshing Series Kopi Barmanta.',15000,'Refreshing Series','night','',false,true,31),
+  ('berry-yakult','Berry Yakult','Refreshing Series Kopi Barmanta.',15000,'Refreshing Series','pink','',false,true,32),
+  ('orange-yakult','Orange Yakult','Refreshing Series Kopi Barmanta.',15000,'Refreshing Series','brown','',false,true,33),
+  ('melon-yakult','Melon Yakult','Refreshing Series Kopi Barmanta.',15000,'Refreshing Series','gold','',false,true,34),
+  ('green-savana','Green Savana','Refreshing Series Kopi Barmanta.',15000,'Refreshing Series','green','',false,true,35),
+  ('barmanta-platter','Barmanta Platter','Snack & Food Kopi Barmanta.',20000,'Snack & Food','cream','',true,true,36),
+  ('dimsum','Dimsum (isi 4)','Snack & Food Kopi Barmanta.',18000,'Snack & Food','orange','',false,true,37),
+  ('french-fries','French Fries','Snack & Food Kopi Barmanta.',15000,'Snack & Food','mint','',false,true,38),
+  ('loaded-fries','Loaded Fries','Snack & Food Kopi Barmanta.',20000,'Snack & Food','night','',false,true,39),
+  ('pisang-goreng','Pisang Goreng','Snack & Food Kopi Barmanta.',15000,'Snack & Food','pink','',false,true,40),
+  ('toast','Toast','Snack & Food Kopi Barmanta.',15000,'Snack & Food','brown','',false,true,41),
+  ('mie-goreng','Mie Goreng','Snack & Food Kopi Barmanta.',15000,'Snack & Food','gold','',false,true,42),
+  ('mie-kuah','Mie Kuah','Snack & Food Kopi Barmanta.',15000,'Snack & Food','green','',false,true,43),
+  ('mie-nyemek','Mie Nyemek','Snack & Food Kopi Barmanta.',15000,'Snack & Food','cream','',false,true,44),
+  ('telur','Telur','Add On Kopi Barmanta.',3000,'Add On','orange','Add on',false,true,45),
+  ('sosis','Sosis','Add On Kopi Barmanta.',3000,'Add On','mint','Add on',false,true,46),
+  ('upsize','Upsize','Add On Kopi Barmanta.',3000,'Add On','night','Add on',false,true,47),
+  ('espresso-shot','Espresso shot','Add On Kopi Barmanta.',3000,'Add On','pink','Add on',false,true,48),
+  ('sea-salt-cream','Sea salt cream','Add On Kopi Barmanta.',3000,'Add On','brown','Add on',false,true,49),
+  ('oat-milk','Oat Milk','Add On Kopi Barmanta.',5000,'Add On','gold','Add on',false,true,50),
+  ('beans-espresso-shot','Espresso Shot','Add On Kopi Barmanta.',10000,'Add On','green','Add on',false,true,51),
+  ('special-black','Black','Special Beans Kopi Barmanta.',22000,'Special Beans','cream','Special',true,true,52),
+  ('special-white','White','Special Beans Kopi Barmanta.',23000,'Special Beans','orange','Special',false,true,53),
+  ('mont-blanc','Mont Blanc','Special Beans Kopi Barmanta.',25000,'Special Beans','mint','Special',false,true,54),
+  ('barmanta-beans','Barmanta','Special Beans Kopi Barmanta.',23000,'Special Beans','night','Special',false,true,55),
+  ('barmanta-26','Barmanta 26''','Special Beans Kopi Barmanta.',23000,'Special Beans','pink','Special',false,true,56),
+  ('dirty-latte','Dirty Latte','Special Beans Kopi Barmanta.',23000,'Special Beans','brown','Special',false,true,57),
+  ('apple-coffee','Apple Coffee','Special Beans Kopi Barmanta.',23000,'Special Beans','gold','Special',false,true,58),
+  ('cranberry-coffee','Cranberry Coffee','Special Beans Kopi Barmanta.',23000,'Special Beans','green','Special',false,true,59),
+  ('orange-coffee','Orange Coffee','Special Beans Kopi Barmanta.',23000,'Special Beans','cream','Special',false,true,60),
+  ('v60','V60','Special Beans Kopi Barmanta.',28000,'Special Beans','orange','Special',false,true,61)
 on conflict (id) do update set
   name = excluded.name, description = excluded.description, price = excluded.price,
   category = excluded.category, tone = excluded.tone, tag = excluded.tag,
-  featured = excluded.featured, sort_order = excluded.sort_order, updated_at = now();
+  featured = excluded.featured, available = excluded.available, sort_order = excluded.sort_order, updated_at = now();
 
 -- Create an Auth user first, then replace the email below and run as project owner.
 -- insert into public.staff_profiles(user_id, display_name, role)
 -- select id, 'Pemilik Barmanta', 'super_admin' from auth.users where email = 'EMAIL_PEMILIK';
 
 grant usage on schema public to anon, authenticated;
-grant select on public.menu_items to anon;
-grant select on public.menu_items to authenticated;
-grant update on public.menu_items to authenticated;
+revoke select on public.menu_items from anon, authenticated;
+revoke select (cost) on public.menu_items from anon, authenticated;
+grant select (id, name, description, price, category, tone, tag, image, featured, available, sort_order, updated_at) on public.menu_items to anon, authenticated;
+grant update (name, price, category, description, available, cost, updated_at) on public.menu_items to authenticated;
+revoke all on function public.get_staff_menu() from public;
+grant execute on function public.get_staff_menu() to authenticated;
 grant select, update on public.orders to authenticated;
 grant select on public.order_items to authenticated;
 grant select, insert on public.sales to authenticated;

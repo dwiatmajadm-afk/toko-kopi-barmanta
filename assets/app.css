@@ -426,6 +426,13 @@ body[data-view="admin"] .announcement { display: none; }
 .sales-svg .bar-actual { fill: var(--leaf); }
 .sales-svg .trend-line { fill: none; stroke: var(--amber); stroke-width: 2; }
 .sales-svg .trend-dot { fill: var(--amber); stroke: var(--white); stroke-width: 1.5; }
+.finance-lines { display: grid; gap: 0; margin-top: 4px; }
+.finance-lines > div, .finance-expenses > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); color: var(--ink-soft); font-size: 12px; }
+.finance-lines b { color: var(--ink); }
+.finance-lines .finance-net { margin-top: 8px; padding-top: 18px; border-top: 2px solid var(--ink); border-bottom: 0; color: var(--ink); font-weight: 700; }
+.finance-net strong { color: var(--leaf); font-size: 20px; }
+.finance-expenses small { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
+.finance-expenses button { border: 0; background: transparent; color: #a34f41; cursor: pointer; font-size: 10px; font-weight: 700; }
 .donut-wrap { display: flex; align-items: center; gap: 19px; padding-top: 3px; }
 .donut { width: 135px; height: 135px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; position: relative; }
 .donut::after { content: ""; position: absolute; inset: 20px; border-radius: 50%; background: var(--white); }

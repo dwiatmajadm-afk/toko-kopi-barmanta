@@ -42,27 +42,20 @@
     }
   ];
 
+  // Harga berasal dari dua foto papan menu yang diberikan pemilik. Angka di papan
+  // ditulis dalam ribuan Rupiah; di aplikasi disimpan sebagai Rupiah penuh.
   const BASE_MENU = [
-    { id: 'spanish', name: 'Spanish', desc: 'Es kopi dengan karakter susu yang lembut.', price: 20000, cat: 'Ice Coffee', tone: 'brown', tag: 'Favorit', image: '', featured: true, available: true },
-    { id: 'butterscotch', name: 'Butterscotch', desc: 'Es kopi dengan sentuhan butterscotch yang manis.', price: 20000, cat: 'Ice Coffee', tone: 'gold', tag: '', image: '', featured: true, available: true },
-    { id: 'caramel', name: 'Caramel', desc: 'Es kopi dengan aroma karamel yang khas.', price: 20000, cat: 'Ice Coffee', tone: 'orange', tag: '', image: '', featured: false, available: true },
-    { id: 'palm-sugar', name: 'Palm Sugar', desc: 'Es kopi dengan gula aren.', price: 20000, cat: 'Ice Coffee', tone: 'night', tag: '', image: '', featured: false, available: true },
-    { id: 'dirty-matcha', name: 'Dirty Matcha', desc: 'Perpaduan matcha dan espresso.', price: 20000, cat: 'Ice Coffee', tone: 'green', tag: '', image: '', featured: true, available: true },
-    { id: 'orange-coffee', name: 'Orange Coffee', desc: 'Kopi dengan rasa segar buah jeruk.', price: 20000, cat: 'Ice Coffee', tone: 'orange', tag: '', image: '', featured: false, available: true },
-    { id: 'black-coffee', name: 'Black Coffee', desc: 'Kopi hitam pekat dan bersih.', price: 18000, cat: 'Classic Coffee', tone: 'night', tag: '', image: '', featured: false, available: true },
-    { id: 'cafe-latte', name: 'Cafe Latte', desc: 'Espresso dengan susu steamed yang lembut.', price: 18000, cat: 'Classic Coffee', tone: 'cream', tag: '', image: '', featured: false, available: true },
-    { id: 'cappuccino', name: 'Cappuccino', desc: 'Espresso, susu, dan busa susu.', price: 18000, cat: 'Classic Coffee', tone: 'cream', tag: '', image: '', featured: false, available: true },
-    { id: 'matcha-berry', name: 'Matcha Berry', desc: 'Matcha lembut bertemu rasa berry.', price: 23000, cat: 'Non Coffee', tone: 'green', tag: '', image: '', featured: false, available: true },
-    { id: 'choco-berry', name: 'Choco Berry', desc: 'Cokelat dan berry dalam satu gelas.', price: 23000, cat: 'Non Coffee', tone: 'pink', tag: '', image: '', featured: false, available: true },
-    { id: 'matcha-latte', name: 'Matcha Latte', desc: 'Minuman matcha creamy untuk teman santai.', price: 20000, cat: 'Non Coffee', tone: 'green', tag: 'Favorit', image: '', featured: true, available: true },
-    { id: 'creamy-choco', name: 'Creamy Choco', desc: 'Cokelat pekat dengan tekstur lembut.', price: 20000, cat: 'Non Coffee', tone: 'brown', tag: '', image: '', featured: false, available: true },
-    { id: 'berry-milk', name: 'Berry Milk', desc: 'Susu segar dengan rasa berry.', price: 15000, cat: 'Non Coffee', tone: 'pink', tag: '', image: '', featured: false, available: true },
-    { id: 'melon-milk', name: 'Melon Milk', desc: 'Susu segar dengan aroma melon.', price: 15000, cat: 'Non Coffee', tone: 'mint', tag: '', image: '', featured: false, available: true },
-    { id: 'caramel-milk', name: 'Caramel Milk', desc: 'Susu segar dengan manisnya karamel.', price: 15000, cat: 'Non Coffee', tone: 'gold', tag: '', image: '', featured: false, available: true },
-    { id: 'extra-espresso', name: 'Extra Espresso', desc: 'Tambahan satu shot espresso.', price: 3000, cat: 'Tambahan', tone: 'night', tag: 'Add on', image: '', featured: false, available: true },
-    { id: 'sea-salt-cream', name: 'Sea Salt Cream', desc: 'Tambahan krim asin manis.', price: 3000, cat: 'Tambahan', tone: 'cream', tag: 'Add on', image: '', featured: false, available: true },
-    { id: 'oat-milk', name: 'Oat Milk', desc: 'Ganti susu dengan oat milk.', price: 5000, cat: 'Tambahan', tone: 'mint', tag: 'Add on', image: '', featured: false, available: true }
-  ];
+    ['black-coffee', 'Black Coffee', 18000, 'Classic Coffee'], ['cafe-latte', 'Cafe Latte', 18000, 'Classic Coffee'], ['cappuccino', 'Cappucino', 18000, 'Classic Coffee'], ['mocha', 'Mocha', 18000, 'Classic Coffee'],
+    ['butterscotch', 'Butterscotch', 20000, 'Flavour Coffee'], ['banana-coffee', 'Banana', 20000, 'Flavour Coffee'], ['caramel', 'Caramel', 20000, 'Flavour Coffee'], ['dirty-matcha', 'Dirty Matcha', 20000, 'Flavour Coffee'], ['palm-sugar', 'Palm Sugar', 20000, 'Flavour Coffee'], ['pandan', 'Pandan', 20000, 'Flavour Coffee'], ['spanish', 'Spanish', 20000, 'Flavour Coffee'], ['vanilla', 'Vanilla', 20000, 'Flavour Coffee'], ['mayun', 'Mayun', 20000, 'Flavour Coffee'],
+    ['creamy-choco', 'Creamy Choco', 20000, 'Choco Series'], ['strawberry-choco', 'Strawberry Choco', 23000, 'Choco Series'], ['banana-choco', 'Banana Choco', 20000, 'Choco Series'],
+    ['apple-tea', 'Apple Tea', 15000, 'Tea Series'], ['lemon-tea', 'Lemon Tea', 15000, 'Tea Series'], ['lychee-tea', 'Lychee Tea', 15000, 'Tea Series'], ['milk-tea', 'Milk Tea', 15000, 'Tea Series'],
+    ['banana-milk', 'Banana', 15000, 'Milk Series'], ['caramel-milk', 'Caramel', 15000, 'Milk Series'], ['melon-milk', 'Melon', 15000, 'Milk Series'], ['strawberry-milk', 'Strawberry', 15000, 'Milk Series'],
+    ['matcha-latte', 'Matcha Latte', 20000, 'Matcha Series'], ['strawberry-matcha', 'Strawberry Matcha', 23000, 'Matcha Series'], ['banana-matcha', 'Banana Matcha', 20000, 'Matcha Series'],
+    ['nata-melon', 'Nata de coco Melon', 15000, 'Refreshing Series'], ['nata-orange', 'Nata de coco Orange', 15000, 'Refreshing Series'], ['orange-squash', 'Orange Squash', 15000, 'Refreshing Series'], ['lemon-squash', 'Lemon Squash', 15000, 'Refreshing Series'], ['berry-yakult', 'Berry Yakult', 15000, 'Refreshing Series'], ['orange-yakult', 'Orange Yakult', 15000, 'Refreshing Series'], ['melon-yakult', 'Melon Yakult', 15000, 'Refreshing Series'], ['green-savana', 'Green Savana', 15000, 'Refreshing Series'],
+    ['barmanta-platter', 'Barmanta Platter', 20000, 'Snack & Food'], ['dimsum', 'Dimsum (isi 4)', 18000, 'Snack & Food'], ['french-fries', 'French Fries', 15000, 'Snack & Food'], ['loaded-fries', 'Loaded Fries', 20000, 'Snack & Food'], ['pisang-goreng', 'Pisang Goreng', 15000, 'Snack & Food'], ['toast', 'Toast', 15000, 'Snack & Food'], ['mie-goreng', 'Mie Goreng', 15000, 'Snack & Food'], ['mie-kuah', 'Mie Kuah', 15000, 'Snack & Food'], ['mie-nyemek', 'Mie Nyemek', 15000, 'Snack & Food'],
+    ['telur', 'Telur', 3000, 'Add On'], ['sosis', 'Sosis', 3000, 'Add On'], ['upsize', 'Upsize', 3000, 'Add On'], ['espresso-shot', 'Espresso shot', 3000, 'Add On'], ['sea-salt-cream', 'Sea salt cream', 3000, 'Add On'], ['oat-milk', 'Oat Milk', 5000, 'Add On'], ['beans-espresso-shot', 'Espresso Shot', 10000, 'Add On'],
+    ['special-black', 'Black', 22000, 'Special Beans'], ['special-white', 'White', 23000, 'Special Beans'], ['mont-blanc', 'Mont Blanc', 25000, 'Special Beans'], ['barmanta-beans', 'Barmanta', 23000, 'Special Beans'], ['barmanta-26', "Barmanta 26'", 23000, 'Special Beans'], ['dirty-latte', 'Dirty Latte', 23000, 'Special Beans'], ['apple-coffee', 'Apple Coffee', 23000, 'Special Beans'], ['cranberry-coffee', 'Cranberry Coffee', 23000, 'Special Beans'], ['orange-coffee', 'Orange Coffee', 23000, 'Special Beans'], ['v60', 'V60', 28000, 'Special Beans']
+  ].map(([id, name, price, cat], index) => ({ id, name, desc: `${cat} Kopi Barmanta.`, price, cat, tone: index % 3 === 0 ? 'brown' : index % 3 === 1 ? 'gold' : 'green', tag: cat === 'Special Beans' ? 'Special' : cat === 'Add On' ? 'Add on' : '', image: '', featured: ['spanish', 'butterscotch', 'matcha-latte', 'barmanta-platter'].includes(id), available: true, cost: 0, sortOrder: index + 1 }));
 
   let memoryState = null;
   let state;
@@ -124,7 +117,7 @@
 
   function makeOrderItem(menuItem, qty = 1) {
     if (!menuItem) return null;
-    return { id: menuItem.id, name: menuItem.name, price: menuItem.price, qty };
+    return { id: menuItem.id, name: menuItem.name, price: menuItem.price, cost: Number(menuItem.cost) || 0, qty };
   }
 
   function createSampleState() {
@@ -176,7 +169,7 @@
       { id: 'QR-006', seq: 6, table: '02', items: qrItems1, ...totalsFor(qrItems1.reduce((s, i) => s + i.price * i.qty, 0)), status: 'Diproses', ts: now.getTime() - 7 * 60000, payment: 'Bayar di kasir', sample: true },
       { id: 'QR-007', seq: 7, table: '04', items: qrItems2, ...totalsFor(qrItems2.reduce((s, i) => s + i.price * i.qty, 0)), status: 'Baru', ts: now.getTime() - 2 * 60000, payment: 'Bayar di kasir', sample: true }
     ];
-    return { version: 3, menu, transactions, orders: baseOrders, cart: {}, table: '04', lastOrderId: '', orderSeq: 8, saleSeq: 2600, monthlyTarget: MONTHLY_TARGET, sample: true, reviewPromptedAt: 0 };
+    return { version: 4, menu, transactions, orders: baseOrders, expenses: [], cart: {}, table: '04', lastOrderId: '', orderSeq: 8, saleSeq: 2600, monthlyTarget: MONTHLY_TARGET, sample: true, reviewPromptedAt: 0 };
   }
 
   function loadState() {
@@ -187,6 +180,14 @@
       if (parsed && Array.isArray(parsed.menu) && Array.isArray(parsed.transactions) && Array.isArray(parsed.orders)) {
         const menuById = new Map(parsed.menu.map(item => [item.id, item]));
         parsed.menu = cloneMenu().map(item => ({ ...item, ...(menuById.get(item.id) || {}) }));
+        parsed.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
+        // Keep catalog identity and prices aligned with the current board when
+        // an older browser cache has stale names/prices, while retaining staff edits.
+        const board = new Map(cloneMenu().map(item => [item.id, item]));
+        parsed.menu = parsed.menu.map(item => {
+          const official = board.get(item.id);
+          return official ? { ...official, ...item, name: official.name, price: official.price, cat: official.cat, sortOrder: official.sortOrder, cost: Number(item.cost) || 0 } : item;
+        });
         parsed.version = 4;
         if (!parsed.monthlyTarget) parsed.monthlyTarget = MONTHLY_TARGET;
         persist(parsed);
@@ -200,8 +201,54 @@
 
   function persist(next = state) {
     memoryState = next;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch (error) { /* Keep the in-memory state. */ }
+    try {
+      if (document.body.dataset.app === 'customer') {
+        const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (stored && Array.isArray(stored.orders)) {
+          const storedMenu = new Map((stored.menu || []).map(item => [item.id, item]));
+          const storedOrders = new Map(stored.orders.map(order => [order.remoteId || order.id, order]));
+          next = {
+            ...next,
+            menu: next.menu.map(item => ({ ...item, cost: Number(storedMenu.get(item.id)?.cost) || Number(item.cost) || 0 })),
+            transactions: Array.isArray(stored.transactions) ? stored.transactions : next.transactions,
+            expenses: Array.isArray(stored.expenses) ? stored.expenses : next.expenses,
+            monthlyTarget: stored.monthlyTarget || next.monthlyTarget,
+            orders: stored.orders.map(order => order)
+          };
+          next.orders.push(...state.orders.filter(order => !order.sample && !storedOrders.has(order.remoteId || order.id)));
+          state = next;
+        }
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch (error) { /* Keep the in-memory state if storage is unavailable. */ }
   }
+
+  window.addEventListener('storage', event => {
+    if (event.key !== STORAGE_KEY || !event.newValue) return;
+    try {
+      const incoming = JSON.parse(event.newValue);
+      if (!incoming || !Array.isArray(incoming.orders)) return;
+      if (document.body.dataset.app !== 'admin') {
+        const active = state.orders.find(order => order.id === state.lastOrderId);
+        const updated = incoming.orders.find(order => (order.remoteId && order.remoteId === active?.remoteId) || order.id === state.lastOrderId);
+        if (active && updated && active.status !== updated.status) { active.status = updated.status; active.refundedAt = updated.refundedAt; renderActiveOrder(); }
+        return;
+      }
+      const oldIds = new Set(state.orders.map(order => order.remoteId || order.id));
+      const incomingOrders = incoming.orders.filter(order => !order.sample);
+      const incomingById = new Map(incomingOrders.map(order => [order.remoteId || order.id, order]));
+      const existingOrders = state.orders.filter(order => !order.sample).map(order => ({ ...order, ...(incomingById.get(order.remoteId || order.id) || {}) }));
+      existingOrders.push(...incomingOrders.filter(order => !oldIds.has(order.remoteId || order.id)));
+      const mergedOrders = [...existingOrders, ...state.orders.filter(order => order.sample)];
+      const hasNewOrder = incomingOrders.some(order => !oldIds.has(order.remoteId || order.id));
+      // A customer tab writes its own local menu/transactions too. Merge only
+      // order state here so it cannot overwrite staff edits or finance records.
+      state = { ...state, orders: mergedOrders, cart: state.cart, expenses: state.expenses || [] };
+      if (hasNewOrder) toast('Pesanan baru masuk dari halaman pelanggan.');
+      persist();
+      renderAdmin();
+    } catch (_) { /* Ignore incomplete cross-tab writes. */ }
+  });
 
   function toast(message) {
     const el = $('#toast');
@@ -269,6 +316,7 @@
   }
 
   function renderPreviewCards() {
+    if (!$('#previewCards')) return;
     const featured = state.menu.filter(item => item.featured && item.cat !== 'Tambahan').slice(0, 4);
     $('#previewCards').innerHTML = featured.map(item => `
       <article class="preview-card">
@@ -278,15 +326,18 @@
   }
 
   function renderMiniReviews() {
+    if (!$('#miniReviews')) return;
     $('#miniReviews').innerHTML = REVIEWS.slice(0, 2).map(review => `
       <article class="mini-review"><div class="rating-stars" aria-label="${review.rating} bintang">${'★'.repeat(review.rating)}</div><blockquote>“${esc(review.text)}”</blockquote><footer><b>${esc(review.name)}</b><i></i><span>Ulasan Google Maps</span></footer></article>`).join('');
   }
 
   function renderPhotos() {
+    if (!$('#photoGrid')) return;
     $('#photoGrid').innerHTML = PHOTOS.map((photo, index) => `<button class="photo-tile" data-photo="${index}" aria-label="Perbesar foto: ${esc(photo.caption)}"><img src="${esc(photo.src)}" alt="${esc(photo.caption)}" loading="lazy"><span>${esc(photo.caption)} ↗</span></button>`).join('');
   }
 
   function renderReviews() {
+    if (!$('#reviewFilters') || !$('#reviewGrid')) return;
     const tags = ['Semua', ...new Set(REVIEWS.flatMap(review => review.tags))];
     $('#reviewFilters').innerHTML = tags.map(tag => `<button class="${activeReviewTag === tag ? 'active' : ''}" data-review-filter="${esc(tag)}">${esc(tag)}</button>`).join('');
     const visible = activeReviewTag === 'Semua' ? REVIEWS : REVIEWS.filter(review => review.tags.includes(activeReviewTag));
@@ -303,9 +354,10 @@
   }
 
   function renderMenuBrowser() {
+    if (!$('#categoryPills') || !$('#menuGrid')) return;
     $('#categoryPills').innerHTML = categories().map(cat => `<button class="${activeCategory === cat ? 'active' : ''}" data-category="${esc(cat)}">${esc(cat)}</button>`).join('');
     const query = menuQuery.trim().toLowerCase();
-    const visible = state.menu.filter(item => {
+    const visible = state.menu.filter(item => item.available).filter(item => {
       const matchesCategory = activeCategory === 'Semua' || item.cat === activeCategory;
       const matchesSearch = !query || `${item.name} ${item.desc} ${item.cat}`.toLowerCase().includes(query);
       return matchesCategory && matchesSearch;
@@ -331,6 +383,7 @@
   }
 
   function renderCart() {
+    if (!$('#cartItems')) return;
     const cart = cartDetails();
     $('#cartCount').textContent = cart.count;
     $('#cartItems').innerHTML = cart.items.length ? cart.items.map(item => `
@@ -404,6 +457,8 @@
         .then(({ data, error }) => {
           button.disabled = false;
           if (error) { toast(`Pesanan gagal dikirim: ${error.message}`); return; }
+          const order = { id: data.order_code, remoteId: data.id, table, customerName: state.customerName || '', note, payment: paymentMethod, sessionCode: cashierSessionCode, items: cart.items.map(item => ({ id: item.id, name: item.name, price: item.price, cost: Number(item.cost) || 0, qty: item.qty })), subtotal: cart.subtotal, tax: cart.tax, total: cart.total, status: data.status || 'Baru', ts: Date.now(), sample: false };
+          state.orders = [order, ...state.orders.filter(item => item.id !== order.id)];
           state.lastOrderId = data.order_code;
           state.lastOrderData = data;
           state.cart = {}; state.customerName = ''; state.customerNote = '';
@@ -418,12 +473,15 @@
         }).catch(error => { button.disabled = false; toast(`Koneksi bermasalah: ${error.message}`); });
       return;
     }
-    if (supabase) { toast('Menu belum selesai dimuat dari database. Coba lagi sebentar.'); return; }
+    // If the public database is unavailable or still has the old catalog,
+    // keep the order usable in this browser. The admin tab receives it through
+    // storage events; after the SQL migration, remoteReady becomes true again.
+    if (supabase && !remoteReady) toast('Pesanan dicatat di perangkat ini karena menu online belum diperbarui.');
     const seq = state.orderSeq || 8;
     state.orderSeq = seq + 1;
     const order = {
       id: `QR-${pad(seq, 3)}`, seq, table: state.table || '', customerName: state.customerName || '', note, payment: paymentMethod, sessionCode: cashierSessionCode,
-      items: cart.items.map(item => ({ id: item.id, name: item.name, price: item.price, qty: item.qty })),
+      items: cart.items.map(item => ({ id: item.id, name: item.name, price: item.price, cost: Number(item.cost) || 0, qty: item.qty })),
       subtotal: cart.subtotal, tax: cart.tax, total: cart.total,
       status: 'Baru', ts: Date.now(), sample: false
     };
@@ -467,6 +525,7 @@
 
   function renderActiveOrder() {
     const el = $('#activeOrder');
+    if (!el) return;
     const order = state.orders.find(item => item.id === state.lastOrderId);
     if (!order || order.sample) { el.hidden = true; el.innerHTML = ''; return; }
     const copy = {
@@ -530,6 +589,7 @@
   }
 
   function showView() {
+    if (document.body.dataset.page === 'menu-only') { currentView = 'menu'; document.body.dataset.view = 'menu'; document.title = 'Menu & Pesan | Kopi Barmanta'; renderMenuBrowser(); renderCart(); return; }
     clearTimeout(reviewTimer);
     const requested = (location.hash.replace(/^#\/?/, '') || 'home').split('?')[0];
     currentView = ['home', 'menu', 'cerita', 'admin'].includes(requested) ? requested : 'home';
@@ -555,7 +615,7 @@
     adminPage = page;
     $$('[data-admin]').forEach(button => button.classList.toggle('active', button.dataset.admin === page));
     $$('[data-admin-page]').forEach(section => { section.hidden = section.dataset.adminPage !== page; });
-    const titles = { overview: 'Ringkasan kedai', cashier: 'Kasir Barmanta', sales: 'Rekap penjualan bulanan', products: 'Menu & produk', orders: 'Pesanan masuk' };
+    const titles = { overview: 'Ringkasan kedai', cashier: 'Kasir Barmanta', sales: 'Rekap penjualan bulanan', products: 'Menu & produk', orders: 'Pesanan masuk', finance: 'HPP, pengeluaran & laba rugi' };
     $('#adminTitle').textContent = titles[page];
     renderAdmin();
   }
@@ -629,7 +689,7 @@
     if (typeof window.qrcode !== 'function') { toast('QR belum dapat dibuat. Periksa koneksi internet lalu coba lagi.'); return; }
     const sessionCode = makeQrSessionCode();
     const url = new URL(window.location.href);
-    url.pathname = url.pathname.replace(/admin\.html$/i, 'index.html');
+    url.pathname = url.pathname.replace(/admin\.html$/i, 'menu.html');
     url.search = '';
     url.searchParams.set('sesi', sessionCode);
     url.hash = '/menu';
@@ -733,7 +793,7 @@
         const { data, error } = await supabase.rpc('create_staff_sale', { p_items: cart.items.map(item => ({ menu_id: item.id, quantity: item.qty })), p_payment_method: method, p_discount_percent: discountPercent });
         if (error) throw error;
         const { data: row } = await supabase.from('sales').select('*,sale_items(*)').eq('id', data.id).single();
-        if (row) state.transactions.unshift({ id: row.sale_code, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, discount: row.discount_amount || 0, tax: row.tax, total: row.total, payment: row.payment_method, channel: 'Kasir', status: row.status, orderType, table, customerName: customer, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) });
+        if (row) state.transactions.unshift({ id: row.sale_code, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, discount: row.discount_amount || 0, tax: row.tax, total: row.total, payment: row.payment_method, channel: 'Kasir', status: row.status, orderType, table, customerName: customer, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, cost: item.cost || 0, qty: item.quantity })) });
         const orderCode = `BM-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`.toUpperCase();
         let orderWarning = '';
         try {
@@ -992,7 +1052,30 @@
   }
 
   function renderProductsAdmin() {
-     $('#adminProducts').innerHTML = `<article class="admin-card"><div class="admin-card-head"><div><h2>Daftar menu &amp; produk</h2><p>${state.menu.length} item · harga dapat diubah, produk dapat ditandai habis</p></div><span class="status">Tersinkron ke web pelanggan</span></div><div class="product-admin-grid">${state.menu.map(item => `<div class="product-admin-row"><span class="product-admin-thumb">${esc(item.name.charAt(0))}</span><div><strong>${esc(item.name)} ${item.available ? '' : '<span class="status cancelled">Habis</span>'}</strong><small>${esc(item.cat)} · ${esc(item.desc)}</small></div><b>${rupiah(item.price)}</b><button data-edit-product="${esc(item.id)}">Ubah</button></div>`).join('')}</div><div class="admin-note"><b>Catatan data menu.</b> Nama dan harga diambil dari foto papan menu publik di Google Maps. Beberapa angka di kolom kanan foto tampak terpotong; periksa kembali harga Ice Coffee dan Non Coffee sebelum dipakai untuk transaksi nyata.</div></article>`;
+     $('#adminProducts').innerHTML = `<article class="admin-card"><div class="admin-card-head"><div><h2>Daftar menu &amp; produk</h2><p>${state.menu.length} item · harga dapat diubah, produk dapat ditandai habis</p></div><span class="status">${remoteReady ? 'Tersinkron ke web pelanggan' : 'Tersimpan di perangkat'}</span></div><div class="product-admin-grid">${state.menu.map(item => `<div class="product-admin-row"><span class="product-admin-thumb">${esc(item.name.charAt(0))}</span><div><strong>${esc(item.name)} ${item.available ? '' : '<span class="status cancelled">Habis</span>'}</strong><small>${esc(item.cat)} · HPP ${Number(item.cost) ? rupiah(item.cost) : 'belum diisi'}</small></div><b>${rupiah(item.price)}</b><button data-edit-product="${esc(item.id)}">Ubah</button></div>`).join('')}</div><div class="admin-note"><b>Menu disalin dari foto papan Barmanta.</b> HPP adalah data internal—isi dari biaya resep sebenarnya agar laba yang dihitung akurat.</div></article>`;
+  }
+
+  function renderFinance() {
+    const date = new Date(adminYear, adminMonth, 1);
+    const monthTx = transactionsForMonth(date.getFullYear(), date.getMonth());
+    const monthExpenses = (state.expenses || []).filter(item => sameMonth(item.ts, date.getFullYear(), date.getMonth()));
+    const revenue = monthTx.reduce((sum, tx) => sum + tx.subtotal - (tx.discount || 0), 0);
+    const itemCount = monthTx.reduce((sum, tx) => sum + tx.items.reduce((part, line) => part + Number(line.qty || 0), 0), 0);
+    const cogs = monthTx.reduce((sum, tx) => sum + tx.items.reduce((part, line) => part + (Number(line.cost) || 0) * line.qty, 0), 0);
+    const expenseTotal = monthExpenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    const known = monthTx.reduce((sum, tx) => sum + tx.items.reduce((part, line) => part + (Number(line.cost) > 0 ? line.qty : 0), 0), 0);
+    const grossProfit = revenue - cogs;
+    const operatingProfit = grossProfit - expenseTotal;
+    const missing = Math.max(0, itemCount - known);
+    $('#adminFinance').innerHTML = `<div class="monthly-summary"><div class="monthly-stat"><span>Omzet sebelum pajak · ${MONTHS[date.getMonth()]}</span><strong>${rupiah(revenue)}</strong><small>${monthTx.length} transaksi selesai</small></div><div class="monthly-stat"><span>HPP tercatat</span><strong>${rupiah(cogs)}</strong><small>${known} dari ${itemCount} item terjual punya HPP</small></div><div class="monthly-stat"><span>Pengeluaran operasional</span><strong>${rupiah(expenseTotal)}</strong><small>${monthExpenses.length} catatan · tersimpan di perangkat ini</small></div></div><article class="admin-card"><div class="admin-card-head"><div><h2>Laba rugi operasional</h2><p>${MONTHS[date.getMonth()]} ${date.getFullYear()} · estimasi dari data yang tercatat</p></div><button class="admin-primary" data-add-expense>+ Catat pengeluaran</button></div><div class="finance-lines"><div><span>Omzet (subtotal dikurangi diskon)</span><b>${rupiah(revenue)}</b></div><div><span>HPP tercatat</span><b>− ${rupiah(cogs)}</b></div><div class="finance-net"><span>Laba kotor (sebelum biaya operasional)</span><strong>${rupiah(grossProfit)}</strong></div><div><span>Pengeluaran operasional</span><b>− ${rupiah(expenseTotal)}</b></div><div class="finance-net"><span>Estimasi laba operasional</span><strong>${rupiah(operatingProfit)}</strong></div></div><p class="admin-note"><b>${missing ? `${missing} item belum memiliki HPP.` : 'HPP lengkap untuk item terjual.'}</b> HPP yang kosong dihitung Rp 0 dan laba di atas berpotensi terlalu tinggi. Pajak layanan tidak dihitung sebagai pendapatan; transaksi refund dikecualikan. Angka belum termasuk biaya lain yang tidak dicatat.</p></article><article class="admin-card"><div class="admin-card-head"><div><h2>Pengeluaran ${MONTHS[date.getMonth()]}</h2><p>Catatan pengeluaran pada perangkat ini</p></div></div>${monthExpenses.length ? `<div class="finance-expenses">${monthExpenses.sort((a,b)=>b.ts-a.ts).map(item=>`<div><span><strong>${esc(item.name)}</strong><small>${formatDateShort(item.ts)} · ${esc(item.note || item.category)}</small></span><b>${rupiah(item.amount)}</b><button data-delete-expense="${esc(item.id)}" aria-label="Hapus ${esc(item.name)}">Hapus</button></div>`).join('')}</div>` : '<div class="empty-state">Belum ada pengeluaran pada bulan ini.</div>'}</article>`;
+  }
+
+  function addExpense() {
+    const dialog = ensureAppDialog('expenseDialog');
+    dialog.className = 'admin-dialog';
+    dialog.innerHTML = `<button type="button" class="dialog-x" data-dialog-close aria-label="Tutup">×</button><h2>Catat pengeluaran</h2><p>Tambahkan biaya operasional kedai.</p><form data-expense-form><div class="form-field"><label>Nama pengeluaran</label><input name="name" maxlength="60" placeholder="Contoh: Biji kopi" required></div><div class="form-grid"><div class="form-field"><label>Kategori</label><select name="category"><option>Bahan baku</option><option>Operasional</option><option>Gaji</option><option>Sewa</option><option>Lainnya</option></select></div><div class="form-field"><label>Jumlah (Rupiah)</label><input name="amount" type="number" min="1" step="500" required></div></div><div class="form-field"><label>Catatan</label><input name="note" maxlength="120"></div><div class="dialog-actions"><button type="button" data-dialog-close>Batal</button><button class="admin-primary">Simpan pengeluaran</button></div></form>`;
+    dialog.showModal();
+    $('[data-expense-form]', dialog).onsubmit = event => { event.preventDefault(); const data = new FormData(event.currentTarget); state.expenses ||= []; state.expenses.push({ id: `EXP-${Date.now()}`, name: String(data.get('name')).trim(), category: String(data.get('category')), amount: Number(data.get('amount')), note: String(data.get('note') || '').trim(), ts: Date.now() }); persist(); dialog.close(); renderFinance(); toast('Pengeluaran dicatat.'); };
   }
 
   function orderCustomerInfo(order) {
@@ -1056,6 +1139,7 @@
     else if (adminPage === 'sales') renderSales();
     else if (adminPage === 'products') renderProductsAdmin();
     else if (adminPage === 'orders') renderOrdersAdmin();
+    else if (adminPage === 'finance') renderFinance();
   }
 
   function advanceOrder(id) {
@@ -1135,8 +1219,8 @@
       supabase.from('sales').select('*,sale_items(*)').order('sold_at', { ascending: false }),
       supabase.from('orders').select('*,order_items(*)').order('created_at', { ascending: false }).limit(200)
     ]);
-    if (!saleResult.error) state.transactions = (saleResult.data || []).map(row => ({ id: row.sale_code, orderId: row.order_id, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, discount: row.discount_amount || 0, tax: row.tax, total: row.total, payment: row.payment_method, channel: row.channel, status: row.status, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
-    if (!orderResult.error) state.orders = (orderResult.data || []).map(row => ({ id: row.order_code, table: row.table_number, note: row.customer_note || '', sessionCode: row.session_code || '', ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
+    if (!saleResult.error) state.transactions = (saleResult.data || []).map(row => ({ id: row.sale_code, orderId: row.order_id, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, discount: row.discount_amount || 0, tax: row.tax, total: row.total, payment: row.payment_method, channel: row.channel, status: row.status, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, cost: item.cost || 0, qty: item.quantity })) }));
+    if (!orderResult.error) state.orders = (orderResult.data || []).map(row => ({ id: row.order_code, table: row.table_number, note: row.customer_note || '', sessionCode: row.session_code || '', ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, cost: item.cost || 0, qty: item.quantity })) }));
     persist(); renderAdmin();
   }
 
@@ -1157,7 +1241,7 @@
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     toast(`Rekap bulanan ${salesYear} diunduh sebagai CSV.`);
   }
 
@@ -1201,7 +1285,7 @@
         .then(async ({ data: sale, error }) => {
           if (error) { toast(`Penjualan gagal disimpan: ${error.message}`); return; }
           const { data: rows } = await supabase.from('sales').select('*,sale_items(*)').eq('id', sale.id).single();
-          if (rows) state.transactions.unshift({ id: rows.sale_code, ts: new Date(rows.sold_at).getTime(), subtotal: rows.subtotal, tax: rows.tax, total: rows.total, payment: rows.payment_method, channel: rows.channel, status: rows.status, sample: false, items: (rows.sale_items || []).map(row => ({ id: row.menu_id, name: row.item_name, price: row.unit_price, qty: row.quantity })) });
+          if (rows) state.transactions.unshift({ id: rows.sale_code, ts: new Date(rows.sold_at).getTime(), subtotal: rows.subtotal, tax: rows.tax, total: rows.total, payment: rows.payment_method, channel: rows.channel, status: rows.status, sample: false, items: (rows.sale_items || []).map(row => ({ id: row.menu_id, name: row.item_name, price: row.unit_price, cost: row.cost || 0, qty: row.quantity })) });
           saleDialog.close(); renderAdmin(); toast(`Penjualan ${sale.sale_code} tersimpan · ${rupiah(sale.total)}.`);
         });
       return;
@@ -1217,7 +1301,7 @@
 
   const productDialog = document.createElement('dialog');
   productDialog.className = 'admin-dialog';
-  productDialog.innerHTML = `<h2>Ubah menu</h2><p>Perubahan langsung dipakai di halaman menu pelanggan.</p><form id="productForm"><input type="hidden" name="id"><div class="form-grid"><div class="form-field full"><label for="editName">Nama menu</label><input id="editName" name="name" maxlength="50" required></div><div class="form-field"><label for="editPrice">Harga (Rupiah)</label><input id="editPrice" name="price" type="number" min="0" step="500" required></div><div class="form-field"><label for="editCat">Kategori</label><select id="editCat" name="cat"><option>Ice Coffee</option><option>Classic Coffee</option><option>Non Coffee</option><option>Tambahan</option></select></div><div class="form-field full"><label for="editDesc">Deskripsi singkat</label><textarea id="editDesc" name="desc" maxlength="120"></textarea></div><div class="form-field full"><label><input type="checkbox" name="available" style="width:auto;min-height:auto;margin-right:6px">Tersedia untuk dipesan</label></div></div><div class="dialog-actions"><button type="button" data-close-admin-dialog>Tutup</button><button class="admin-primary" type="submit">Simpan perubahan</button></div></form>`;
+  productDialog.innerHTML = `<h2>Ubah menu</h2><p>Perubahan langsung dipakai di halaman menu pelanggan.</p><form id="productForm"><input type="hidden" name="id"><div class="form-grid"><div class="form-field full"><label for="editName">Nama menu</label><input id="editName" name="name" maxlength="50" required></div><div class="form-field"><label for="editPrice">Harga (Rupiah)</label><input id="editPrice" name="price" type="number" min="0" step="500" required></div><div class="form-field"><label for="editCost">HPP per item (Rupiah)</label><input id="editCost" name="cost" type="number" min="0" step="100" value="0"><small>0 berarti belum diketahui.</small></div><div class="form-field"><label for="editCat">Kategori</label><input id="editCat" name="cat" maxlength="40" required></div><div class="form-field full"><label for="editDesc">Deskripsi singkat</label><textarea id="editDesc" name="desc" maxlength="120"></textarea></div><div class="form-field full"><label><input type="checkbox" name="available" style="width:auto;min-height:auto;margin-right:6px">Tersedia untuk dipesan</label></div></div><div class="dialog-actions"><button type="button" data-close-admin-dialog>Tutup</button><button class="admin-primary" type="submit">Simpan perubahan</button></div></form>`;
   if (document.body.dataset.app === 'admin') document.body.appendChild(productDialog);
   productDialog.addEventListener('click', event => { if (event.target === productDialog || event.target.closest('[data-close-admin-dialog]')) productDialog.close(); });
   $('#productForm', productDialog)?.addEventListener('submit', async event => {
@@ -1230,8 +1314,9 @@
     item.cat = data.get('cat') || item.cat;
     item.desc = String(data.get('desc') || '').trim().slice(0, 120);
     item.available = data.get('available') === 'on';
+    item.cost = Math.max(0, Number(data.get('cost')) || 0);
     if (remoteReady && supabase) {
-      const { error } = await supabase.from('menu_items').update({ name: item.name, price: item.price, category: item.cat, description: item.desc, available: item.available, updated_at: new Date().toISOString() }).eq('id', item.id);
+      const { error } = await supabase.from('menu_items').update({ name: item.name, price: item.price, category: item.cat, description: item.desc, available: item.available, cost: item.cost, updated_at: new Date().toISOString() }).eq('id', item.id);
       if (error) { toast(`Menu gagal disimpan: ${error.message}`); return; }
     }
     persist();
@@ -1273,6 +1358,7 @@
     form.elements.id.value = item.id;
     form.elements.name.value = item.name;
     form.elements.price.value = item.price;
+    form.elements.cost.value = item.cost || 0;
     form.elements.cat.value = item.cat;
     form.elements.desc.value = item.desc;
     form.elements.available.checked = !!item.available;
@@ -1285,44 +1371,44 @@
       bindAdminEvents();
       return;
     }
-    $('#menuToggle').addEventListener('click', () => {
+    $('#menuToggle')?.addEventListener('click', () => {
       const open = $('#primaryNav').classList.toggle('open');
       $('#menuToggle').setAttribute('aria-expanded', String(open));
     });
-    window.addEventListener('scroll', () => { $('#siteHeader').classList.toggle('scrolled', window.scrollY > 16); }, { passive: true });
+    window.addEventListener('scroll', () => $('#siteHeader')?.classList.toggle('scrolled', window.scrollY > 16), { passive: true });
     window.addEventListener('hashchange', showView);
     $('#footerYear')?.remove();
 
-    $('#previewCards').addEventListener('click', event => {
+    $('#previewCards')?.addEventListener('click', event => {
       const button = event.target.closest('[data-preview-add]');
       if (!button) return;
       addToCart(button.dataset.previewAdd, 'home');
     });
-    $('#categoryPills').addEventListener('click', event => {
+    $('#categoryPills')?.addEventListener('click', event => {
       const button = event.target.closest('[data-category]');
       if (!button) return;
       activeCategory = button.dataset.category;
       renderMenuBrowser();
     });
-    $('#menuGrid').addEventListener('click', event => {
+    $('#menuGrid')?.addEventListener('click', event => {
       const button = event.target.closest('[data-add-item]');
       if (button) addToCart(button.dataset.addItem);
     });
-    $('#menuSearch').addEventListener('input', event => { menuQuery = event.target.value; renderMenuBrowser(); });
-    $('#cartItems').addEventListener('click', event => {
+    $('#menuSearch')?.addEventListener('input', event => { menuQuery = event.target.value; renderMenuBrowser(); });
+    $('#cartItems')?.addEventListener('click', event => {
       const button = event.target.closest('[data-cart-change]');
       if (button) changeCart(button.dataset.cartChange, button.dataset.delta);
     });
-    $('#clearCart').addEventListener('click', () => { state.cart = {}; state.customerName = ''; state.customerNote = ''; persist(); renderCart(); toast('Keranjang dikosongkan.'); });
-    $('#customerName').addEventListener('input', event => { state.customerName = event.target.value.slice(0, 40); persist(); });
-    $('#tableNumber').addEventListener('input', event => { state.table = event.target.value.trim().slice(0, 8); persist(); });
-    $('#customerNote').addEventListener('input', event => { state.customerNote = event.target.value.trim().slice(0, 160); persist(); });
-    $('#sendOrder').addEventListener('click', sendOrder);
-    $('#photoGrid').addEventListener('click', event => {
+    $('#clearCart')?.addEventListener('click', () => { state.cart = {}; state.customerName = ''; state.customerNote = ''; persist(); renderCart(); toast('Keranjang dikosongkan.'); });
+    $('#customerName')?.addEventListener('input', event => { state.customerName = event.target.value.slice(0, 40); persist(); });
+    $('#tableNumber')?.addEventListener('input', event => { state.table = event.target.value.trim().slice(0, 8); persist(); });
+    $('#customerNote')?.addEventListener('input', event => { state.customerNote = event.target.value.trim().slice(0, 160); persist(); });
+    $('#sendOrder')?.addEventListener('click', sendOrder);
+    $('#photoGrid')?.addEventListener('click', event => {
       const tile = event.target.closest('[data-photo]');
       if (tile) openPhoto(tile.dataset.photo);
     });
-    $('#reviewFilters').addEventListener('click', event => {
+    $('#reviewFilters')?.addEventListener('click', event => {
       const button = event.target.closest('[data-review-filter]');
       if (!button) return;
       activeReviewTag = button.dataset.reviewFilter;
@@ -1382,7 +1468,10 @@
       if (advance) advanceOrder(advance.dataset.advanceOrder);
       if (event.target.closest('[data-goto-admin]')) setAdminPage(event.target.closest('[data-goto-admin]').dataset.gotoAdmin);
       if (event.target.closest('[data-action="clear-sample"]')) clearSampleData();
-       if (event.target.closest('[data-action="edit-target"]')) openTargetDialog();
+      if (event.target.closest('[data-action="edit-target"]')) openTargetDialog();
+      if (event.target.closest('[data-add-expense]')) addExpense();
+      const delExpense = event.target.closest('[data-delete-expense]');
+      if (delExpense) { state.expenses = (state.expenses || []).filter(item => item.id !== delExpense.dataset.deleteExpense); persist(); renderFinance(); }
     });
      $('#adminView').addEventListener('input', event => {
       if (event.target.id === 'posSearch') {
@@ -1446,14 +1535,24 @@
   }
 
   function mapDbMenu(row) {
-    return { id: row.id, name: row.name, desc: row.description || '', price: row.price, cat: row.category, tone: row.tone || 'cream', tag: row.tag || '', image: row.image || '', featured: !!row.featured, available: !!row.available };
+    return { id: row.id, name: row.name, desc: row.description || '', price: row.price, cost: row.cost || 0, cat: row.category, tone: row.tone || 'cream', tag: row.tag || '', image: row.image || '', featured: !!row.featured, available: !!row.available };
   }
 
   async function syncPublicMenu() {
     try {
-      const { data, error } = await supabase.from('menu_items').select('*').order('sort_order');
+      const { data, error } = await supabase.from('menu_items').select('id,name,description,price,category,tone,tag,image,featured,available,sort_order').order('sort_order');
       if (error || !data?.length) return;
-      state.menu = data.map(mapDbMenu);
+      const remoteIds = new Set(data.map(row => row.id));
+      if (!BASE_MENU.every(item => remoteIds.has(item.id))) {
+        remoteReady = false;
+        state.menu = cloneMenu();
+        persist();
+        renderMenuBrowser(); renderCart();
+        toast('Daftar menu database belum diperbarui. Pesanan disimpan di perangkat ini saja.');
+        return;
+      }
+      const remoteById = new Map(data.map(row => [row.id, mapDbMenu(row)]));
+      state.menu = cloneMenu().map(item => ({ ...item, ...remoteById.get(item.id) }));
       remoteReady = true;
       persist();
       renderMenuBrowser(); renderPreviewCards(); renderCart();
@@ -1475,14 +1574,14 @@
       showAdminDashboard();
       $('#dataPill').textContent = `Terhubung · ${profile.role.replace('_', ' ')}`;
       const [menuResult, salesResult, orderResult] = await Promise.all([
-        supabase.from('menu_items').select('*').order('sort_order'),
+        supabase.rpc('get_staff_menu'),
         supabase.from('sales').select('*,sale_items(*)').order('sold_at', { ascending: false }),
         supabase.from('orders').select('*,order_items(*)').order('created_at', { ascending: false }).limit(200)
       ]);
       if (menuResult.error || salesResult.error || orderResult.error) throw menuResult.error || salesResult.error || orderResult.error;
       state.menu = (menuResult.data || []).map(mapDbMenu);
-        state.transactions = (salesResult.data || []).map(row => ({ id: row.sale_code, orderId: row.order_id, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, discount: row.discount_amount || 0, tax: row.tax, total: row.total, payment: row.payment_method, channel: row.channel, status: row.status, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
-     state.orders = (orderResult.data || []).map(row => ({ id: row.order_code, table: row.table_number, note: row.customer_note || '', sessionCode: row.session_code || '', ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
+        state.transactions = (salesResult.data || []).map(row => ({ id: row.sale_code, orderId: row.order_id, ts: new Date(row.sold_at).getTime(), subtotal: row.subtotal, discount: row.discount_amount || 0, tax: row.tax, total: row.total, payment: row.payment_method, channel: row.channel, status: row.status, sample: false, items: (row.sale_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, cost: item.cost || 0, qty: item.quantity })) }));
+     state.orders = (orderResult.data || []).map(row => ({ id: row.order_code, table: row.table_number, note: row.customer_note || '', sessionCode: row.session_code || '', ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, cost: item.cost || 0, qty: item.quantity })) }));
       state.sample = false;
       persist();
       renderAdmin();
@@ -1499,7 +1598,7 @@
     const { data, error } = await supabase.from('orders').select('*,order_items(*)').order('created_at', { ascending: false }).limit(200);
     if (error) return;
      const previousIds = knownOrderIds;
-    state.orders = (data || []).map(row => ({ id: row.order_code, table: row.table_number, note: row.customer_note || '', sessionCode: row.session_code || '', ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, qty: item.quantity })) }));
+    state.orders = (data || []).map(row => ({ id: row.order_code, table: row.table_number, note: row.customer_note || '', sessionCode: row.session_code || '', ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, cost: item.cost || 0, qty: item.quantity })) }));
      knownOrderIds = new Set(state.orders.map(order => order.remoteId || order.id));
      if (previousIds.size && state.orders.some(order => order.status === 'Baru' && !previousIds.has(order.remoteId || order.id))) { playOrderSound(); toast('Pesanan baru masuk.'); }
     persist(); renderAdmin();
@@ -1519,7 +1618,7 @@
     const now = new Date();
     adminMonth = now.getMonth(); adminYear = now.getFullYear(); salesMonth = now.getMonth(); salesYear = now.getFullYear();
     if (document.body.dataset.app === 'customer') {
-      if (validQrTable) {
+      if (validQrTable && $('#tableNumber')) {
         const tableInput = $('#tableNumber');
         tableInput.readOnly = true;
         tableInput.setAttribute('aria-label', `Nomor meja ${validQrTable}, diisi otomatis dari QR`);
@@ -1527,10 +1626,7 @@
         const label = tableInput.closest('.customer-details')?.querySelector('label[for="tableNumber"]');
         if (label) label.innerHTML = `Meja dari QR <small>· ${esc(validQrTable)}</small>`;
       }
-      renderPreviewCards();
-      renderMiniReviews();
-      renderPhotos();
-      renderReviews();
+      if (document.body.dataset.page !== 'menu-only') { renderPreviewCards(); renderMiniReviews(); renderPhotos(); renderReviews(); }
       renderMenuBrowser();
       renderCart();
     }
