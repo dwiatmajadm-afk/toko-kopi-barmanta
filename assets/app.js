@@ -86,7 +86,9 @@
   let cashierTable = '';
   let orderPollTimer = null;
   let knownOrderIds = new Set();
+  let ordersInitialized = false;
   let audioContext = null;
+  let orderAudioUnlocked = false;
   let cashierSessionCode = '';
 
   const esc = (value = '') => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -328,7 +330,11 @@
       // A customer tab writes its own local menu/transactions too. Merge only
       // order state here so it cannot overwrite staff edits or finance records.
       state = { ...state, orders: mergedOrders, cart: state.cart, expenses: state.expenses || [], hpp: incoming.hpp ? normalizeHpp(incoming.hpp, state.menu) : state.hpp };
-      if (hasNewOrder) toast('Pesanan baru masuk dari halaman pelanggan.');
+      if (hasNewOrder) {
+        const addedOrders = incomingOrders.filter(order => !oldIds.has(order.remoteId || order.id));
+        if (ordersInitialized) notifyNewOrders(addedOrders);
+        addedOrders.forEach(order => knownOrderIds.add(order.remoteId || order.id));
+      }
       persist();
       renderAdmin();
     } catch (_) { /* Ignore incomplete cross-tab writes. */ }
@@ -372,7 +378,7 @@
       const Context = window.AudioContext || window.webkitAudioContext;
       if (!Context) return;
       audioContext = audioContext || new Context();
-      if (audioContext.state === 'suspended') audioContext.resume();
+      if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
       [784, 1047].forEach((frequency, index) => {
         const oscillator = audioContext.createOscillator();
         const gain = audioContext.createGain();
@@ -387,6 +393,23 @@
         oscillator.stop(start + 0.25);
       });
     } catch (_) { /* Suara opsional; pesanan tetap masuk tanpa audio. */ }
+  }
+
+  function enableOrderAudio() {
+    if (orderAudioUnlocked) return;
+    orderAudioUnlocked = true;
+    try {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context) return;
+      audioContext = audioContext || new Context();
+      if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+    } catch (_) { /* Audio tetap opsional pada browser yang tidak mendukungnya. */ }
+  }
+
+  function notifyNewOrders(orders) {
+    if (!orders.length) return;
+    orders.forEach(() => playOrderSound());
+    toast(orders.length === 1 ? 'Pesanan baru masuk.' : `${orders.length} pesanan baru masuk.`);
   }
 
   function itemArt(item, context = 'menu') {
@@ -522,8 +545,9 @@
   function sendOrder() {
     const cart = cartDetails();
     if (!cart.count) { toast('Tambahkan menu ke keranjang dulu.'); return; }
-    const table = String(state.table || '').trim();
-    if (!/^\d{1,3}$/.test(table)) { toast('Masukkan nomor meja berupa angka, misalnya 04.'); $('#tableNumber').focus(); return; }
+    const table = String(state.table || (cashierSessionCode ? '-' : '')).trim();
+    if (cashierSessionCode && !table) state.table = '-';
+    if (!cashierSessionCode && !/^\d{1,3}$/.test(table)) { toast('Masukkan nomor meja berupa angka, misalnya 04.'); $('#tableNumber').focus(); return; }
     const customerNote = [state.customerName ? `Nama: ${String(state.customerName).trim().slice(0, 40)}` : '', String(state.customerNote || '').trim()].filter(Boolean).join(' · ').slice(0, 160);
     openCustomerOrderDialog(cart, table, customerNote);
   }
@@ -673,7 +697,7 @@
   }
 
   function showView() {
-    if (document.body.dataset.page === 'menu-only') { currentView = 'menu'; document.body.dataset.view = 'menu'; document.title = 'Menu & Pesan | Kopi Barmanta'; renderMenuBrowser(); renderCart(); return; }
+    if (document.body.dataset.page === 'menu-only' || document.body.dataset.page === 'qr-menu') { currentView = 'menu'; document.body.dataset.view = 'menu'; document.title = 'Pesan dari QR | Kopi Barmanta'; renderMenuBrowser(); renderCart(); return; }
     clearTimeout(reviewTimer);
     const requested = (location.hash.replace(/^#\/?/, '') || 'home').split('?')[0];
     currentView = ['home', 'menu', 'cerita', 'admin'].includes(requested) ? requested : 'home';
@@ -689,7 +713,7 @@
     $('#primaryNav')?.classList.remove('open');
     $('#menuToggle')?.setAttribute('aria-expanded', 'false');
     window.scrollTo({ top: 0, behavior: 'instant' });
-    if (currentView === 'home') { renderPreviewCards(); renderMiniReviews(); }
+    if (currentView === 'home') { renderMiniReviews(); }
     if (currentView === 'menu') { renderMenuBrowser(); renderCart(); }
     if (currentView === 'cerita') { renderPhotos(); renderReviews(); }
     if (currentView === 'admin') renderAdmin();
@@ -773,7 +797,7 @@
     if (typeof window.qrcode !== 'function') { toast('QR belum dapat dibuat. Periksa koneksi internet lalu coba lagi.'); return; }
     const sessionCode = makeQrSessionCode();
     const url = new URL(window.location.href);
-    url.pathname = url.pathname.replace(/admin\.html$/i, 'menu.html');
+    url.pathname = url.pathname.replace(/admin\.html$/i, 'pesan.html');
     url.search = '';
     url.searchParams.set('sesi', sessionCode);
     url.hash = '/menu';
@@ -1734,6 +1758,7 @@
       persist();
       renderAdmin();
        knownOrderIds = new Set(state.orders.map(order => order.remoteId || order.id));
+       ordersInitialized = true;
        orderSubscription = supabase.channel('barmanta-orders').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => refreshRemoteOrders()).subscribe();
        clearInterval(orderPollTimer);
        orderPollTimer = setInterval(refreshRemoteOrders, 15000);
@@ -1742,14 +1767,21 @@
     }
   }
 
+  let refreshingOrders = false;
   async function refreshRemoteOrders() {
-    const { data, error } = await supabase.from('orders').select('*,order_items(*)').order('created_at', { ascending: false }).limit(200);
-    if (error) return;
-     const previousIds = knownOrderIds;
-    state.orders = (data || []).map(row => ({ id: row.order_code, table: row.table_number, note: row.customer_note || '', sessionCode: row.session_code || '', ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, cost: item.cost || 0, qty: item.quantity })) }));
-     knownOrderIds = new Set(state.orders.map(order => order.remoteId || order.id));
-     if (previousIds.size && state.orders.some(order => order.status === 'Baru' && !previousIds.has(order.remoteId || order.id))) { playOrderSound(); toast('Pesanan baru masuk.'); }
-    persist(); renderAdmin();
+    if (refreshingOrders) return;
+    refreshingOrders = true;
+    try {
+      const { data, error } = await supabase.from('orders').select('*,order_items(*)').order('created_at', { ascending: false }).limit(200);
+      if (error) return;
+      const previousIds = knownOrderIds;
+      state.orders = (data || []).map(row => ({ id: row.order_code, table: row.table_number, note: row.customer_note || '', sessionCode: row.session_code || '', ts: new Date(row.created_at).getTime(), subtotal: row.subtotal, tax: row.tax, total: row.total, payment: row.payment_method, status: row.status, sample: false, remoteId: row.id, items: (row.order_items || []).map(item => ({ id: item.menu_id, name: item.item_name, price: item.unit_price, cost: item.cost || 0, qty: item.quantity })) }));
+      const newOrders = state.orders.filter(order => !previousIds.has(order.remoteId || order.id));
+      if (ordersInitialized) notifyNewOrders(newOrders);
+      knownOrderIds = new Set(state.orders.map(order => order.remoteId || order.id));
+      ordersInitialized = true;
+      persist(); renderAdmin();
+    } finally { refreshingOrders = false; }
   }
 
   function init() {
@@ -1769,6 +1801,7 @@
     const qrTable = legacySessionTable ? String(qrSeed % 12 + 1).padStart(2, '0') : rawQrTable;
     const validQrTable = qrTable && /^[A-Za-z0-9-]{1,8}$/.test(qrTable.trim()) ? qrTable.trim() : '';
     if (validQrTable) state.table = validQrTable;
+    else if (cashierSessionCode) state.table = '-';
     try { heldBills = JSON.parse(localStorage.getItem('barmanta_held_bills') || '[]'); } catch (_) { heldBills = []; }
     $('#year')?.textContent && ($('#year').textContent = new Date().getFullYear());
     const now = new Date();
@@ -1781,10 +1814,29 @@
         tableInput.title = 'Nomor meja diisi otomatis dari QR meja';
         const label = tableInput.closest('.customer-details')?.querySelector('label[for="tableNumber"]');
         if (label) label.innerHTML = `Meja dari QR <small>· ${esc(validQrTable)}</small>`;
+      } else if (cashierSessionCode && $('#tableNumber')) {
+        const tableInput = $('#tableNumber');
+        tableInput.readOnly = true;
+        tableInput.setAttribute('aria-label', 'Pesanan bawa pulang dari QR kasir');
+        tableInput.title = 'QR ini dibuat kasir untuk pesanan bawa pulang';
+        const label = tableInput.closest('.customer-details')?.querySelector('label[for="tableNumber"]');
+        if (label) label.textContent = 'Nomor meja';
+        tableInput.value = '-';
       }
-      if (document.body.dataset.page !== 'menu-only') { renderPreviewCards(); renderMiniReviews(); renderPhotos(); renderReviews(); }
+      if (document.body.dataset.page !== 'menu-only' && document.body.dataset.page !== 'qr-menu' && document.body.dataset.page !== 'menu-redirect') { renderPreviewCards(); renderMiniReviews(); renderPhotos(); renderReviews(); }
+      if (document.body.dataset.page === 'qr-menu' && !validQrTable && !cashierSessionCode) {
+        const layout = $('.order-layout');
+        if (layout) layout.hidden = true;
+        const message = document.createElement('section');
+        message.className = 'redirect-card qr-required-card';
+        message.innerHTML = '<i class="ph ph-qr-code" aria-hidden="true"></i><h1>Scan QR dari kasir untuk memesan</h1><p>Halaman pemesanan ini hanya untuk QR sesi atau QR meja yang diberikan kasir.</p><a class="button button-primary" href="index.html">Kembali ke beranda <i class="ph ph-arrow-left" aria-hidden="true"></i></a>';
+        $('.view[data-view-section="menu"]')?.prepend(message);
+      }
       renderMenuBrowser();
       renderCart();
+    }
+    if (document.body.dataset.app === 'admin') {
+      ['pointerdown', 'keydown', 'touchstart'].forEach(type => document.addEventListener(type, enableOrderAudio, { once: true, capture: true }));
     }
     bindEvents();
     if (document.body.dataset.app === 'customer') showView();
