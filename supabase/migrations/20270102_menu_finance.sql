@@ -6,6 +6,24 @@ alter table public.menu_items add column if not exists cost integer not null def
 alter table public.order_items add column if not exists cost integer not null default 0 check (cost >= 0);
 alter table public.sale_items add column if not exists cost integer not null default 0 check (cost >= 0);
 
+alter table public.store_settings enable row level security;
+revoke all on public.store_settings from anon, authenticated;
+drop policy if exists "staff read store settings" on public.store_settings;
+create policy "staff read store settings" on public.store_settings for select to authenticated
+  using (public.is_barmanta_staff());
+drop policy if exists "admins update store settings" on public.store_settings;
+create policy "admins update store settings" on public.store_settings for all to authenticated
+  using (public.has_barmanta_role(array['admin', 'super_admin']))
+  with check (public.has_barmanta_role(array['admin', 'super_admin']));
+grant select, insert, update, delete on public.store_settings to authenticated;
+
+-- HPP recipe and production assumptions are staff-only configuration. The
+-- current browser app keeps a local copy as a fallback and mirrors this row
+-- when the migration is installed.
+insert into public.store_settings(key, value)
+values ('hpp_config', '{"productionVolume":0,"targetRatio":0.3,"monthlyCosts":{"labor":0,"utilities":0,"depreciation":0,"other":0},"recipes":{}}'::jsonb)
+on conflict (key) do nothing;
+
 create or replace function public.get_staff_menu()
 returns setof public.menu_items
 language sql stable security definer set search_path = public, auth
